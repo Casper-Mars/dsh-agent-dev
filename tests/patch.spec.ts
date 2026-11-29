@@ -197,3 +197,21 @@ describe('工具面 preset 化', () => {
     }
   })
 })
+
+describe('压缩组', () => {
+  it.each(['preset-dev-leader', 'preset-dev-developer', 'preset-dev-tester'])(
+    '%s 挂 compaction 组（/compact + 自动压缩）',
+    (id) => {
+      const config = byId(id).config as { plugins: Array<{ id: string; name: string; config?: unknown }> }
+      const group = config.plugins.find((plugin) => plugin.id === 'compaction')
+      expect(group, '缺少 compaction 组：web-app 已关闭宿主层压缩').toBeDefined()
+      expect(group?.name).toBe('cordis:group')
+      const inner = (group?.config as Array<{ id: string }>) ?? []
+      expect(inner.map((item) => item.id)).toEqual([
+        'compaction-basic',
+        'command-compact',
+        'tool-result-pruner',
+      ])
+    },
+  )
+})
