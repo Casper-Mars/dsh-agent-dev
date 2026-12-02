@@ -2,12 +2,13 @@
  * 角色资产的共享实现：把一组领域 Skill 注册进调用它的 agent scope。
  *
  * 为什么按 preset 拆：dsh 的 Skill 注册表是 host + per-scope 分层，「由某个
- * preset 的常驻组合挂载的插件」注册进该 preset 的层。三个 preset 的技能面
- * 本来就不同（Leader 编排、Developer 编码、Tester 验收），留在宿主层会并成
- * 一份，合并到单 host 时尤其明显。
+ * preset 的常驻组合挂载的插件」注册进该 preset 的层。四个 preset 的技能面
+ * 本来就不同（Leader 编排、Developer 编码、Tester 验收、Reviewer 评审），留在
+ * 宿主层会并成一份，合并到单 host 时尤其明显。
  *
  * 每个 preset 一个模块（`assets-leader.ts` / `assets-developer.ts` /
- * `assets-tester.ts`），本文件只提供工厂与清单，不导出插件本身。
+ * `assets-tester.ts` / `assets-reviewer.ts`），本文件只提供工厂与清单，
+ * 不导出插件本身。
  */
 import type { Context } from '@deepseek-ai/cordis'
 import { DEV_DOMAIN } from './domain.js'
@@ -21,6 +22,7 @@ import { createDomainLogger, readService, registerDomainFirmwareSkills } from '.
  * - Leader：派单契约、分支纪律、质量门、发布、复盘、环境
  * - Developer：实现计划、自审、调试、可观测性、测试策略、角色细则、环境
  * - Tester：验收细则、测试策略、质量门、环境
+ * - Reviewer：角色细则、评审策略、自审技能（引用式共用）、环境
  */
 export const LEADER_SKILLS = [
   'dev-dispatch-contract',
@@ -49,6 +51,21 @@ export const TESTER_SKILLS = [
   'dev-test-strategy',
   'dev-ui-review',
   'dev-ui-verify',
+] as const
+
+/**
+ * Reviewer 的技能面。
+ *
+ * `dev-code-review` 是**引用式共用**：一份评审维度只有一份正文，Developer 自审与
+ * Reviewer 评审读同一份，避免两套规则漂移。不拿 `dev-quality-gate`（那是 Leader 的
+ * 门禁技能，reviewer 不判验收），也不拿 `dev-test-strategy` / `dev-ui-*`（会把
+ * reviewer 推向行为验收，与 Tester 重复）。
+ */
+export const REVIEWER_SKILLS = [
+  'dev-environment',
+  'dev-review-strategy',
+  'dev-role-reviewer',
+  'dev-code-review',
 ] as const
 
 /** 按名字取领域 Skill；名字写错时直接抛错（构建期/测试期暴露，不静默丢技能）。 */

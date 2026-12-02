@@ -5,8 +5,8 @@
  *   - `agents`：监听 agent 生命周期，只给 **depth 0** 且 preset 为 `dev-leader` 的
  *     根会话注入 Leader persona。
  *
- * 领域 Skill 不在本层注册：三个 preset 各自的 `assets-*` 模块随各自的常驻组合
- * 挂载，注册进对应 preset 的 scope 层，这样三个角色的技能面互不串味。
+ * 领域 Skill 不在本层注册：四个 preset 各自的 `assets-*` 模块随各自的常驻组合
+ * 挂载，注册进对应 preset 的 scope 层，这样四个角色的技能面互不串味。
  * 领域数据来自 `src/domain.ts`，Skill 正文与 frontmatter 由 `src/firmware.ts`
  * 的加载器读取。
  */
@@ -42,8 +42,13 @@ export const inject: string[] = ['agents']
  */
 const ROLE_PERMISSION_PRESET = 'danger-full-access'
 
-/** 属于本包的三个 preset；只有它们会被切到完全访问。 */
-const DEV_PRESETS = new Set(['dev-leader', 'dev-developer', 'dev-tester'])
+/**
+ * 属于本包的四个 preset；只有它们会被切到完全访问。
+ *
+ * 该集合只影响 depth 0 的权限切换，而 reviewer 恒为 depth > 0（子 agent 不继承
+ * 全权限）。把它加进来是为了让「属本包 preset」这份清单保持完整。
+ */
+const DEV_PRESETS = new Set(['dev-leader', 'dev-developer', 'dev-tester', 'dev-reviewer'])
 
 /** `permissionPresets` 服务的最小结构（只用到读当前值 + 切换）。 */
 interface PermissionPresetsLike {
@@ -279,7 +284,7 @@ export function registerDomainFirmwareSkills(
       registered.push(registration.name)
       claimed.add(registration.name)
       // 核验用的是宿主层读取：注册发生在 preset scope 时会永远读不到，
-      // 调用方（三个 assets 插件）因此会关掉它，避免每次会话启动刷假告警。
+      // 调用方（四个 assets 插件）因此会关掉它，避免每次会话启动刷假告警。
       if (options.verifyWinner ?? true) verifyRegistrationWinner(registry, registration, logger)
     }
   } catch (error) {

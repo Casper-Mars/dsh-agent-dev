@@ -1,6 +1,6 @@
 ---
 name: dev-quality-gate
-description: 交付质量门：triage 与独立验收的分工、按仓库脚本跑三件套、Tester 独立重跑、报告模板与 blocker/major/minor 判定。
+description: 交付质量门：交付齐备性与代码评审（reviewer）和独立验收（Tester）的分工、按仓库脚本跑三件套、Tester 独立重跑、报告模板与 blocker/major/minor 判定。
 whenToUse: 收到子 agent 产物或 Tester 报告、准备 commit、准备把任务标为完成时使用。
 ---
 
@@ -18,33 +18,35 @@ whenToUse: 收到子 agent 产物或 Tester 报告、准备 commit、准备把�
 
 ## 步骤
 
-### 1. 先分清 triage 和独立验收
+### 1. 先分清评审和独立验收
 
-| 项目 | triage（Leader 做） | 独立验收（Tester 做） |
-|------|--------------------|------------------------|
-| 目的 | 判断产物是否「齐全、能进验收」 | 判断产物是否「满足 AC、能交付」 |
-| 执行者 | Leader，只读操作 | `dev-tester`，独立环境 |
-| 做什么 | 文件是否存在、diff 是否越界、格式与必需小节、有无明显矛盾、命令是否跑过 | 换环境重跑、另写断言、逐条 AC 判定、边界与失败路径 |
-| 环境 | 复用当前 worktree | 临时 worktree / 全新 `DSH_HOME`；`workspace` 形态必须先 `rsync` 到 `/tmp/verify-*` 副本再验，原地验收无效 |
-| 产出 | 进 / 不进验收 | PASS / FAIL + 证据 + 严重度 |
+| 项目 | 交付齐备性 + 代码评审（reviewer 做） | 独立验收（Tester 做） |
+|------|--------------------------------------|------------------------|
+| 目的 | 判断产物是否「齐全、能进验收」，并给出代码风险分级 | 判断产物是否「满足 AC、能交付」 |
+| 执行者 | `dev-reviewer`，只读副本 `/tmp/review-*` | `dev-tester`，独立环境 `/tmp/verify-*` |
+| 做什么 | 文件是否存在、diff 是否越界、格式与必需小节、有无明显矛盾、命令是否跑过；结构 / 边界 / 错误处理 / 安全 / 可维护性 | 换环境重跑、另写断言、逐条 AC 判定、边界与失败路径 |
+| 环境 | `/tmp/review-*` 副本或直接读 `git diff <base>..<commit>` | 临时 worktree / 全新 `DSH_HOME`；`workspace` 形态必须先 `rsync` 到 `/tmp/verify-*` 副本再验，原地验收无效 |
+| 产出 | blocked / comment / ok + 分级问题清单（带 `文件:行`） | PASS / FAIL + 证据 + 严重度 |
 | 能否作为交付依据 | **不能** | **能** |
-| 典型误判 | 「tsc 过了就算验收通过」 | 只跑对方脚本、不写独立断言 |
+| 典型误判 | 「tsc 过了就算评审通过」 | 只跑对方脚本、不写独立断言 |
 
-结论口径：**triage 通过 ≠ 验收通过**。编码任务 triage 通过后必须派 Tester。
+结论口径：**评审通过 ≠ 验收通过**。reviewer 的 `blocked` 是门禁（打回 Developer，不进 Tester）；`comment` / `ok` 都必须再派 Tester。不需要评审时直接派 Tester，不补写跳过理由。
 
-### 1.1 三道门，只执行两道（重要）
+### 1.1 四道门，Leader 只执行最后一道（重要）
 
 | # | 门 | 谁执行 | 内容 |
 |---|----|--------|------|
 | 1 | 自测门 | **Developer** | typecheck / test / build + 逐条自检，回报命令与退出码 |
-| 2 | 独立验收门 | **Tester** | 换环境重跑、另写断言、逐条 AC 判定 |
-| 3 | 审阅门 | **Leader** | 读证据：命令与退出码是否齐、PR 链接与 diff 是否自洽、AC 是否逐条有对应 |
+| 2 | 评审门（按需） | **Reviewer** | 交付齐备性 + 代码质量五维，出 blocked / comment / ok 与分级问题 |
+| 3 | 独立验收门 | **Tester** | 换环境重跑、另写断言、逐条 AC 判定 |
+| 4 | 审阅门 | **Leader** | 读证据：评审报告是否齐备、命令与退出码是否齐、PR 链接与 diff 是否自洽、AC 是否逐条有对应 |
 
-- Leader 的第三道是**审阅**，不是第三遍复跑。已由子 agent 给出且可复核的命令，**不要重跑整套**。
+- 门 2 与门 3 **串行**：reviewer 出结论后才派 Tester，不同时起跑。
+- Leader 的第四道是**审阅**，不是第三遍复跑。已由子 agent 给出且可复核的命令，**不要重跑整套**。
 - 实测账：一个 5 卡项目在 Leader 这边重复跑了 10 次 go test / pnpm verify（含 45s 冷装），纯冗余。
 - 只在两种情况抽查**单条**命令：① 证据缺失 / 不可复现；② 证据与 diff 明显矛盾。抽查一条就停。
 
-### 2. triage 六查（Leader，只读）
+### 2. 交付齐备性六查（reviewer 执行，只读）
 
 1. 回报里的文件是否都存在：逐个 `ls`，不靠子 agent 自述。
 2. `git status --short`：有无未预期的新文件、临时文件、`.orig` / `.rej`。
@@ -52,6 +54,8 @@ whenToUse: 收到子 agent 产物或 Tester 报告、准备 commit、准备把�
 4. 格式：产物类型是否正确？frontmatter、缩进、必需的小节标题是否符合规范。
 5. 逻辑：同一文档前后是否矛盾，引用路径是否存在。
 6. 命令：回报里的命令与退出码是否齐全；缺一项就退回补证据。
+
+Leader 侧只保留一件机械事：**核对评审报告本身是否齐备**——问题条条带 `文件:行`、结论词在 `blocked/comment/ok` 之内、齐备性段写明了 `STACK=… REF=… DETECT=…` 与 PR 链接 + commit。缺项就让 reviewer 补，不自己重做六查。
 
 ### 3. 跑必修命令（Developer 自测门；Tester 独立重跑；Leader 只读记录）
 
@@ -158,7 +162,8 @@ $ pnpm build → exit 0
 
 ## 禁止项
 
-- 禁止把 triage 当验收，禁止编码任务跳过 Tester 直接 commit。
+- 禁止把评审当验收：reviewer 的 blocked / comment / ok 都不是 PASS，禁止编码任务跳过 Tester 直接 commit。
+- 禁止 Leader 自己下场做评审或六查（评审归 `dev-reviewer`，验收归 `dev-tester`）。
 - 禁止只用 `tsc --noEmit` 通过就宣布功能正确。
 - 禁止编造仓库里不存在的脚本名或命令。
 - 禁止只跑失败的那条就宣布修复完成；修复后必须重跑 `typecheck` → `test` → `build`。
@@ -169,14 +174,14 @@ $ pnpm build → exit 0
 
 ## 检查清单
 
-### 自检（Leader，triage）
+### 核对评审报告（Leader，reviewer 产出后）
 
-- [ ] 回报里声称的文件全部存在（逐个 `ls`）
-- [ ] `git status --short` 无临时文件 / 意外新增
-- [ ] `git diff --stat` 在卡片允许范围内
+- [ ] 报告六段齐全（结论 / 范围 / 齐备性 / 分级问题 / 已检查 / 残余风险）
+- [ ] 问题条条带 `文件:行`，结论词在 `blocked/comment/ok` 之内
+- [ ] 齐备性段写明了 `STACK=… REF=… DETECT=…` 与任务 PR 链接 + commit
 - [ ] 每条 AC 都能在产物里找到对应位置
-- [ ] 回报含命令 + 退出码，且与结论不矛盾
-- [ ] 已决定：进 Tester / 打回 / 升级
+- [ ] reviewer 给的是评审结论，不是 PASS / FAIL（是 → 说明它越界了，打回）
+- [ ] 已决定：进 Tester / 打回 Developer / 升级
 
 ### 验收（Tester 报告核对）
 

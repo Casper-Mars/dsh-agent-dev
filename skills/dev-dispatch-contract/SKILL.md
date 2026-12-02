@@ -22,12 +22,14 @@ whenToUse: 准备调用 subagent 派发任务之前，或收到子 agent 回报�
 | 任务类型 | `agent_preset` | 说明 |
 |----------|----------------|------|
 | 编码、改文件、写测试、改配置 | `dev-developer` | 所有写操作都走这里 |
+| 代码评审（按栈判定） | `dev-reviewer` | 只读；产出评审报告，不碰 PR；需要时在验收前串行派一次 |
 | 独立验证、验收重跑、对抗性测试 | `dev-tester` | 编码任务交付前必过一次 |
 | 文档 / 脚本类仓库改动 | `dev-developer` | 与代码同等要求 |
 | 需求拆解、进度汇报、Wiki 维护 | 不派发 | Leader 元操作，自己做 |
 | 任务分支 / worktree 创建、`git commit` / `push` 任务分支、开任务 PR | 不单独派发 | 属 Developer 交付动作，写进卡片（实测：Leader 代做占 15 次调用易出错） |
 
-- `subagent` 的 `agent_preset` 枚举只有 `dev-developer` / `dev-tester` 两项，`dev-leader` 不可作为派发目标。
+- `subagent` 的 `agent_preset` 枚举只有 `dev-developer` / `dev-reviewer` / `dev-tester` 三项，`dev-leader` 不可作为派发目标；漏传时兜底落到 `dev-tester`，reviewer 必须显式传。
+- 评审与验收串行：reviewer 出结论后才派 Tester，不同时起跑。
 - `maxDepth: 1`：子 agent 无法再向下派发。需要多人协作时，由 Leader 串行拆成多次派发，禁止让子 agent「自己找人」。
 - 一次派发只装一个可独立验收的任务；两个不相关任务塞一张卡片 = 返工。
 
@@ -160,7 +162,7 @@ subagent({
 2. `git -C <worktree> status --short` 与 `git diff --stat`：改的文件是否在允许范围内。
 3. 命令与退出码是否齐全、是否可复现（必要时自己重跑一条只读命令）。
 4. 有越界改动 / 缺证据 / 结论与退出码矛盾 → 打回，不进入 Tester。
-5. 通过则按 `dev-quality-gate` 走 triage → Tester。
+5. 通过则按 `dev-quality-gate` 决定下一步：需要评审就派 `dev-reviewer`，等它回结论——`blocked` 打回 Developer，`comment` / `ok` 再派 Tester；不需要评审直接派 Tester，不自己下场评、不写跳过理由。
 
 ### 6. 完成回报格式（子 agent 按此回，≤15 行）
 
@@ -178,7 +180,7 @@ subagent({
 
 - 回执就是平台报告：`echuan_task_report` 的 `summary_md` 用同样内容，不额外扩写。
 - 日志、diff 全文、截图清单、逐条断言输出**不进回执**：写进 PR 描述或仓库内文件，回执只给路径。
-- 超 15 行视为未按格式回报，Leader 可以只按关键数值 triage 并要求压缩。
+- 超 15 行视为未按格式回报，Leader 可以只按关键数值核对并要求压缩。
 
 ## 禁止项
 
@@ -190,7 +192,7 @@ subagent({
 - 禁止跨卡复用同角色 child：新卡必须新建；只有同一张卡的返工 / 追问才 `send_message`。
 - 禁止并行起两个同角色 child（同一时间同一角色只跑一个任务）。
 - 禁止让子 agent 自行决定验收标准、自行放宽断言、自行 push 项目分支/默认分支、自行合并 PR。
-- 禁止在子 agent 回报「完成」后不做 triage 就转交 Tester 或直接交付。
+- 禁止在子 agent 回报「完成」后既不评审也不验收就交付；评审归 `dev-reviewer`，Leader 自己不评、不做六查。
 - 禁止卡片第 8 项写「无 Skill」/留空；编码与测试类任务必须写角色 Skill 清单 + 路由声明要求。
 - 禁止要求「每条 AC 一条脚本 / 一个断言」——那是在逼子 agent 先造测量装置。
 - 禁止在卡片里点名验证手段（指定某个截图脚本、要求把断言/截图脚本写进仓库）。
@@ -242,7 +244,7 @@ subagent({
 | 环境缺失（依赖 / 中间件） | 派 `dev-developer` 装依赖或起中间件，再重派原任务 |
 | 代码错误 / AC 不达标 | 附失败证据打回 `dev-developer`，不自己修 |
 | Tester FAIL | 回 Developer 修，修后完整重跑 typecheck/test/build |
-| 超时 / 无产出 | 查 `git status` / `git diff`：有产物走 triage，无产物缩范围重派 |
+| 超时 / 无产出 | 查 `git status` / `git diff`：有产物进评审 / 验收，无产物缩范围重派 |
 | 越界改动 | 打回并要求回退越界部分，保留有效改动 |
 
 ## 检查清单
@@ -274,4 +276,4 @@ subagent({
 - [ ] 命令与退出码齐全，关键一条已复现
 - [ ] 回报里有 `STACK=… REF=… DETECT=…` 与复制自 ref 的命令；只有「我看了 Skill」不算
 - [ ] 未覆盖项与风险已列出，没有「应该没问题」
-- [ ] 已决定下一步：进 Tester / 打回 / 升级给用户
+- [ ] 已决定下一步：派 reviewer / 进 Tester / 打回 / 升级给用户

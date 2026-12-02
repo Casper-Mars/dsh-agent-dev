@@ -45,16 +45,16 @@ function skill(name: string, description: string): DevSkill {
   return { name, description, dir: skillDir(name) }
 }
 
-/** `dev` 领域：16 个只读 Skill + Leader 人设。 */
+/** `dev` 领域：17 个只读 Skill + Leader 人设。 */
 export const DEV_DOMAIN: DevDomain = {
   id: 'dev',
-  version: '0.5.3',
+  version: '0.6.0',
   displayName: 'Dev Domain',
   personaMarkdown: LEADER_PERSONA,
   skills: [
     skill('dev-environment', 'Agent 侧开发环境管理规程：把「环境定义」存放在工作区的 <workspace>/.agent-env/（既不是项目仓、也不是 $DSH_HOME），开工前先查后建、一 repo 一容器、交付前按账本与 label 双路核销、收尾按固定顺序回收。本技能只教判断与动作（在哪里放、先查什么、怎么复用、怎么核销），不依赖任何随 skill 分发的脚本；技术栈识别与配置编写由 agent 自己完成。'),
     skill('dev-dispatch-contract', 'Leader 派发契约：12 字段上下文卡片、preset 选择表、Developer/Tester 边界、派发即结束本轮与失败回报格式。'),
-    skill('dev-quality-gate', '交付质量门：triage 与独立验收的分工、按仓库脚本跑三件套、Tester 独立重跑、报告模板与 blocker/major/minor 判定。'),
+    skill('dev-quality-gate', '交付质量门：交付齐备性与代码评审（reviewer）和独立验收（Tester）的分工、按仓库脚本跑三件套、Tester 独立重跑、报告模板与 blocker/major/minor 判定。'),
     skill('dev-worktree-git', '两级分支规范：项目集成分支 feature/<project_id> 收口，每张 dev 卡一条 task/<任务号> 分支与独立 worktree；任务 PR 合入项目分支，收尾一个 PR 合入默认分支。'),
     skill('dev-test-strategy', '测试策略只做栈检测与路由：按清单文件判断技术栈，指向对应 references/<stack>.md，并给出通用测试原则与未识别栈兜底。'),
     skill('dev-role-developer', 'Developer 子 agent 的执行细则：按栈命令、ref 路由、自检维度、禁止项与交付证据格式。'),
@@ -67,5 +67,7 @@ export const DEV_DOMAIN: DevDomain = {
     skill('dev-ui-verify', 'UI 黑盒验证流程（L0/L1）：起 dev server、切三档视口、截图、看图判断，判定是否升级 L2；不带脚本、不产生仓库内的验证装置。'),
     skill('dev-ui-review', '按风险抽样核对 UI 实现与设计契约：默认抽 3 点（主路径/极端态/移动断点），token、状态、对比度、可访问性；输出 file:line 偏差与 blocker/major/minor 分级。'),
     skill('dev-retro', '任务复盘规范：触发条件、失败模式分类、单变量改进提案格式（现象/证据/预期指标/回滚），禁止把一次性偏好当规则。'),
+    skill('dev-role-reviewer', 'Reviewer 子 agent 的执行细则：被评对象对齐、只读副本上做两段式判定（交付齐备性 + 代码质量）、固定六段评审报告、与 Tester 的边界。'),
+    skill('dev-review-strategy', '评审策略只做栈检测与路由：按清单文件判断本次 diff 落在哪个技术栈，指向对应 references/<stack>.md，并给出通用评审原则与未识别栈兜底。'),
   ],
 }

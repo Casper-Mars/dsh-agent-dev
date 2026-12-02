@@ -17,7 +17,7 @@
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 
-/** 期望随包注册的 15 个领域 Skill（真源是 `scripts/verify-install.mjs`，由单测对齐）。 */
+/** 期望随包注册的 17 个领域 Skill（真源是 `scripts/verify-install.mjs`，由单测对齐）。 */
 export const EXPECTED_SKILLS = [
   'dev-environment',
   'dev-dispatch-contract',
@@ -34,10 +34,12 @@ export const EXPECTED_SKILLS = [
   'dev-retro',
   'dev-ui-review',
   'dev-ui-verify',
+  'dev-role-reviewer',
+  'dev-review-strategy',
 ]
 
-/** 期望注册的 3 个 agent preset。 */
-export const EXPECTED_PRESETS = ['dev-leader', 'dev-developer', 'dev-tester']
+/** 期望注册的 4 个 agent preset。 */
+export const EXPECTED_PRESETS = ['dev-leader', 'dev-developer', 'dev-tester', 'dev-reviewer']
 
 /** 主会话默认 preset（`agent-preset-registry.default`）。 */
 export const EXPECTED_DEFAULT_PRESET = 'dev-leader'
@@ -133,7 +135,7 @@ async function main() {
       const roster = await presets.list()
       const ids = new Set(roster.map((item) => item.id ?? item.config?.id))
       const missing = EXPECTED_PRESETS.filter((id) => !ids.has(id))
-      if (missing.length === 0) pass('3 个 agent preset 均已注册')
+      if (missing.length === 0) pass('4 个 agent preset 均已注册')
       else fail(`缺少 preset：${missing.join('、')}`)
 
       const defaultId = presets.defaultId
@@ -141,7 +143,12 @@ async function main() {
       else fail(`主会话默认 preset 是 "${String(defaultId)}"，期望 "${EXPECTED_DEFAULT_PRESET}"`)
 
       // roster 若带插件列表，就验证每个 preset 都声明了自己的资产插件。
-      const assets = { 'dev-leader': 'dsh-agent-dev/assets/leader', 'dev-developer': 'dsh-agent-dev/assets/developer', 'dev-tester': 'dsh-agent-dev/assets/tester' }
+      const assets = {
+        'dev-leader': 'dsh-agent-dev/assets/leader',
+        'dev-developer': 'dsh-agent-dev/assets/developer',
+        'dev-tester': 'dsh-agent-dev/assets/tester',
+        'dev-reviewer': 'dsh-agent-dev/assets/reviewer',
+      }
       for (const [presetId, moduleName] of Object.entries(assets)) {
         const own = roster.find((item) => (item.id ?? item.config?.id) === presetId)
         const declared = own?.plugins ?? own?.config?.plugins

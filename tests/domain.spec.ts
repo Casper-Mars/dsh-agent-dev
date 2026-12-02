@@ -16,9 +16,8 @@ import { LEADER_PERSONA } from '../src/persona'
 /** 包根：源码态 `tests/` 的上一级。 */
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const SKILLS_ROOT = path.join(REPO_ROOT, 'skills')
-const REFERENCES_ROOT = path.join(SKILLS_ROOT, 'dev-test-strategy', 'references')
 
-/** 期望的 15 个 Skill（顺序与 `DEV_DOMAIN.skills` 的稳定声明顺序一致）。 */
+/** 期望的 17 个 Skill（顺序与 `DEV_DOMAIN.skills` 的稳定声明顺序一致）。 */
 const EXPECTED_SKILL_NAMES = [
   'dev-environment',
   'dev-dispatch-contract',
@@ -35,13 +34,21 @@ const EXPECTED_SKILL_NAMES = [
   'dev-ui-verify',
   'dev-ui-review',
   'dev-retro',
+  'dev-role-reviewer',
+  'dev-review-strategy',
 ]
 
-/** 期望的 5 个栈文档。 */
+/** 期望的 5 个栈文档（两份路由技能各自一组，目录不同、用途不同）。 */
 const EXPECTED_REFERENCE_STACKS = ['go', 'harmony-arkts', 'node-ts', 'python', 'react']
 
 /** references/ 里允许存在的非栈指南（跨栈通用做法，不参与栈路由）。 */
 const NON_STACK_REFERENCES = ['react-ui']
+
+/** 带 references/ 的路由技能：测试策略与评审策略同构，各自一组栈文档 + 白名单专项。 */
+const REFERENCE_GROUPS = [
+  { skill: 'dev-test-strategy', stacks: EXPECTED_REFERENCE_STACKS, nonStack: NON_STACK_REFERENCES },
+  { skill: 'dev-review-strategy', stacks: EXPECTED_REFERENCE_STACKS, nonStack: NON_STACK_REFERENCES },
+] as const
 
 /** 上游 core 的保留 Skill 名：领域 Skill 不得占用。 */
 const CORE_RESERVED_SKILLS = ['rsi-evolution', 'skill-authorship', 'task-authorship']
@@ -61,11 +68,11 @@ function readSkillFrontmatter(name: string) {
 }
 
 describe('DEV_DOMAIN 声明', () => {
-  it('身份字段稳定，恰好 8 个 Skill 且名称唯一', () => {
+  it('身份字段稳定，恰好 17 个 Skill 且名称唯一', () => {
     expect(DEV_DOMAIN.id).toBe('dev')
     expect(DEV_DOMAIN.version).toMatch(/^\d+\.\d+\.\d+$/)
     expect(DEV_DOMAIN.displayName.length).toBeGreaterThan(0)
-    expect(DEV_DOMAIN.skills).toHaveLength(15)
+    expect(DEV_DOMAIN.skills).toHaveLength(17)
 
     const names = DEV_DOMAIN.skills.map((skill) => skill.name)
     expect(new Set(names).size).toBe(names.length)
@@ -120,26 +127,28 @@ describe.each(EXPECTED_SKILL_NAMES)('Skill %s', (name) => {
   })
 })
 
-describe('dev-test-strategy references', () => {
+describe.each(REFERENCE_GROUPS)('$skill references', ({ skill, stacks, nonStack }) => {
+  const referencesRoot = path.join(SKILLS_ROOT, skill, 'references')
+
   it('references/ = 5 个栈文档 + 白名单内的非栈指南，无其它文件', () => {
-    const entries = readdirSync(REFERENCES_ROOT, { withFileTypes: true })
+    const entries = readdirSync(referencesRoot, { withFileTypes: true })
     expect(entries.every((entry) => entry.isFile())).toBe(true)
 
     const files = entries.map((entry) => entry.name).sort()
-    const expected = [...EXPECTED_REFERENCE_STACKS, ...NON_STACK_REFERENCES]
+    const expected = [...stacks, ...nonStack]
       .map((name) => `${name}.md`)
       .sort()
     expect(files).toEqual(expected)
 
     for (const file of files) {
       expect(file.endsWith('.md')).toBe(true)
-      expect(statSync(path.join(REFERENCES_ROOT, file)).size).toBeGreaterThan(0)
+      expect(statSync(path.join(referencesRoot, file)).size).toBeGreaterThan(0)
     }
   })
 
   it('SKILL.md 为全部 5 个栈声明了 references/<stack>.md 路由', () => {
-    const content = readSkillFrontmatter('dev-test-strategy').content
-    for (const stack of EXPECTED_REFERENCE_STACKS) {
+    const content = readSkillFrontmatter(skill).content
+    for (const stack of stacks) {
       expect(content).toContain(`references/${stack}.md`)
     }
   })
