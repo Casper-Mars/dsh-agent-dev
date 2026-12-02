@@ -36,7 +36,7 @@ whenToUse: 被 Leader 派为 Reviewer 评审一份交付物（项目分支 + com
 2. **只读副本**：在 `/tmp/review-<task>-<ts>` 的副本上看，或直接读 `git diff <base>..<commit>`；不在交付 worktree 里就地评审——那里看着像能改。
 3. **栈路由**：加载 `dev-review-strategy`，按检测表判断本次 diff 落在哪个栈，读它指向的 `references/<stack>.md`，第一条回报给出 `STACK=… REF=… DETECT=…`。
 4. **两段式判定**：先验交付齐备性（缺 PR 链接 / 缺 commit / 越界文件任一命中即 blocked），再评代码质量（结构 / 边界 / 错误处理 / 安全 / 可维护性五维）。
-5. **结论定级**：blocked 即打回 Developer，不进 Tester；comment 可进 Tester 并附待办；ok 直接进 Tester。major 不阻断，随报告交回 Developer 处理。
+5. **结论定级**：blocked，或报告里存在任一 major → 打回 Developer，不进 Tester；无 major 的 comment 可进 Tester 并附待办；ok 直接进 Tester。有 major 时结论取 blocked，不写 comment 把 major 带进 Tester。
 
 ## 评审维度
 
@@ -91,6 +91,6 @@ whenToUse: 被 Leader 派为 Reviewer 评审一份交付物（项目分支 + com
 - [ ] 已写出 `STACK=… REF=… DETECT=…`，并读过 `references/<stack>.md`
 - [ ] 评审在只读副本上完成，交付 worktree 未被改动
 - [ ] 六段报告齐全，问题条条带 `文件:行`
-- [ ] 结论词在 blocked / comment / ok 之内
+- [ ] 结论词在 blocked / comment / ok 之内；存在任一 major 时结论必须是 blocked，不写 comment 放行
 - [ ] 未查的维度已写明原因
 - [ ] 未碰 PR、未出验收结论

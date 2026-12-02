@@ -162,7 +162,7 @@ subagent({
 2. `git -C <worktree> status --short` 与 `git diff --stat`：改的文件是否在允许范围内。
 3. 命令与退出码是否齐全、是否可复现（必要时自己重跑一条只读命令）。
 4. 有越界改动 / 缺证据 / 结论与退出码矛盾 → 打回，不进入 Tester。
-5. 通过则按 `dev-quality-gate` 决定下一步：需要评审就派 `dev-reviewer`，等它回结论——`blocked` 打回 Developer，`comment` / `ok` 再派 Tester；不需要评审直接派 Tester，不自己下场评、不写跳过理由。
+5. 通过则按 `dev-quality-gate` 决定下一步：需要评审就派 `dev-reviewer`，等它回结论——`blocked` 或存在任一 `major` 打回 Developer，无 `major` 的 `comment` / `ok` 再派 Tester；不需要评审直接派 Tester，不自己下场评、不写跳过理由。
 
 ### 6. 完成回报格式（子 agent 按此回，≤15 行）
 

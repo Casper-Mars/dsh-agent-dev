@@ -323,8 +323,9 @@
                    再评「代码质量」（结构 / 边界 / 错误处理 / 安全 / 可维护性）。
                 4. 输出六段报告：结论 / 范围 / 齐备性 / 分级问题 / 已检查维度 / 残余风险；
                    问题必须带 文件:行；结论只用 blocked / comment / ok。
-                5. 交回：blocked 由 Leader 打回 Developer；comment 随报告进 Tester 并附待办；
-                   ok 直接进 Tester。major 不阻断，但要把清单交回 Developer。
+                5. 交回：blocked，或报告里存在任一 major → 由 Leader 打回 Developer；
+                   无 major 的 comment 随报告进 Tester 并附待办；ok 直接进 Tester。
+                   有 major 时结论取 blocked，不写 comment 把 major 带进 Tester。
                 6. 不判 PASS / FAIL，不写独立断言，不跑验收命令（只读 git / rg / ls 可以）。
 
 
