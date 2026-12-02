@@ -44,7 +44,8 @@ import { apply, ROLE } from '../src/plugin'
 import { apply as applyLeaderAssets } from '../src/assets-leader'
 import { apply as applyDeveloperAssets } from '../src/assets-developer'
 import { apply as applyTesterAssets } from '../src/assets-tester'
-import { DEVELOPER_SKILLS, LEADER_SKILLS, TESTER_SKILLS } from '../src/assets'
+import { apply as applyReviewerAssets } from '../src/assets-reviewer'
+import { DEVELOPER_SKILLS, LEADER_SKILLS, REVIEWER_SKILLS, TESTER_SKILLS } from '../src/assets'
 import { DEV_DOMAIN } from '../src/domain'
 import { LEADER_PERSONA } from '../src/persona'
 
@@ -258,6 +259,7 @@ describe('领域 Skill 注册（按 preset 分发）', () => {
     ['dev-assets-leader', LEADER_SKILLS, applyLeaderAssets],
     ['dev-assets-developer', DEVELOPER_SKILLS, applyDeveloperAssets],
     ['dev-assets-tester', TESTER_SKILLS, applyTesterAssets],
+    ['dev-assets-reviewer', REVIEWER_SKILLS, applyReviewerAssets],
   ] as const
 
   it.each(cases)('%s 只注册自己的清单', (_id, names, applyAssets) => {
@@ -268,19 +270,26 @@ describe('领域 Skill 注册（按 preset 分发）', () => {
     expect(registry.definitions.size).toBe(names.length)
   })
 
-  it('三份清单覆盖全部领域 Skill，没有遗漏', () => {
-    const listed = new Set([...LEADER_SKILLS, ...DEVELOPER_SKILLS, ...TESTER_SKILLS])
+  it('四份清单覆盖全部领域 Skill，没有遗漏', () => {
+    const listed = new Set([...LEADER_SKILLS, ...DEVELOPER_SKILLS, ...TESTER_SKILLS, ...REVIEWER_SKILLS])
     for (const skill of DEV_DOMAIN.skills) {
       expect(listed.has(skill.name as never), `技能 ${skill.name} 没有归入任何 preset`).toBe(true)
     }
   })
 
-  it('共享技能（dev-environment）在三个 preset 都可见', () => {
+  it('共享技能（dev-environment）在四个 preset 都可见', () => {
     for (const skill of ['dev-environment']) {
       expect(LEADER_SKILLS).toContain(skill)
       expect(DEVELOPER_SKILLS).toContain(skill)
       expect(TESTER_SKILLS).toContain(skill)
+      expect(REVIEWER_SKILLS).toContain(skill)
     }
+  })
+
+  it('Reviewer 拿 dev-code-review（引用式共用），不拿 dev-quality-gate / dev-test-strategy', () => {
+    expect(REVIEWER_SKILLS).toContain('dev-code-review')
+    expect(REVIEWER_SKILLS).not.toContain('dev-quality-gate')
+    expect(REVIEWER_SKILLS).not.toContain('dev-test-strategy')
   })
 
   it('注册参数全部合规（runtime / directory / 正文不含 frontmatter）', () => {
@@ -399,7 +408,7 @@ function makePermissionService(current = 'workspace-write') {
 }
 
 describe('dev 会话的权限预设', () => {
-  it.each(['dev-leader', 'dev-developer', 'dev-tester'])('%s → 切到 danger-full-access', async (preset) => {
+  it.each(['dev-leader', 'dev-developer', 'dev-tester', 'dev-reviewer'])('%s → 切到 danger-full-access', async (preset) => {
     const permission = makePermissionService()
     const { context } = createHostContext()
     apply(context)

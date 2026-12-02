@@ -19,8 +19,13 @@ describe('兼容探针清单', () => {
     expect([...EXPECTED_SKILLS].sort()).toEqual(DEV_DOMAIN.skills.map((skill) => skill.name).sort())
   })
 
-  it('探针声明的 preset 覆盖 leader / developer / tester', () => {
-    expect([...EXPECTED_PRESETS].sort()).toEqual(['dev-developer', 'dev-leader', 'dev-tester'])
+  it('探针声明的 preset 覆盖 leader / developer / tester / reviewer', () => {
+    expect([...EXPECTED_PRESETS].sort()).toEqual([
+      'dev-developer',
+      'dev-leader',
+      'dev-reviewer',
+      'dev-tester',
+    ])
     expect(EXPECTED_DEFAULT_PRESET).toBe('dev-leader')
   })
 

@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   EXPECTED_CHECK_COUNT,
   EXPECTED_REFERENCE_STACKS,
+  EXPECTED_REVIEW_REFERENCE_STACKS,
   EXPECTED_SKILLS,
   exitCode,
   formatReport,
@@ -31,14 +32,19 @@ function writeFile(target: string, content: string): void {
   writeFileSync(target, content, 'utf8')
 }
 
-/** 完整夹具：15 个 SKILL.md + 5 个 references，模拟一份合格资产目录。 */
+/** 完整夹具：17 个 SKILL.md + 两组 references（测试策略 / 评审策略），模拟一份合格资产目录。 */
 function makeFixture(): { root: string; skillsRoot: string } {
   const root = mkdtempSync(join(tmpdir(), 'verify-install-'))
   temporaryRoots.push(root)
   const skillsRoot = join(root, 'skills')
   for (const name of EXPECTED_SKILLS) writeFile(join(skillsRoot, name, 'SKILL.md'), `# ${name}\n`)
-  for (const stack of EXPECTED_REFERENCE_STACKS) {
-    writeFile(join(skillsRoot, 'dev-test-strategy', 'references', `${stack}.md`), `# ${stack}\n`)
+  for (const [skill, stacks] of [
+    ['dev-test-strategy', EXPECTED_REFERENCE_STACKS],
+    ['dev-review-strategy', EXPECTED_REVIEW_REFERENCE_STACKS],
+  ] as const) {
+    for (const stack of stacks) {
+      writeFile(join(skillsRoot, skill, 'references', `${stack}.md`), `# ${stack}\n`)
+    }
   }
   return { root, skillsRoot }
 }
@@ -56,16 +62,17 @@ afterEach(() => {
 })
 
 describe('期望常量', () => {
-  it('15 个 Skill + 5 个 references = 20 项', () => {
-    expect(EXPECTED_SKILLS).toHaveLength(15)
-    expect(new Set(EXPECTED_SKILLS).size).toBe(15)
+  it('17 个 Skill + 5 个测试栈 references + 5 个评审栈 references = 27 项', () => {
+    expect(EXPECTED_SKILLS).toHaveLength(17)
+    expect(new Set(EXPECTED_SKILLS).size).toBe(17)
     expect(EXPECTED_REFERENCE_STACKS).toHaveLength(5)
-    expect(EXPECTED_CHECK_COUNT).toBe(20)
+    expect(EXPECTED_REVIEW_REFERENCE_STACKS).toHaveLength(5)
+    expect(EXPECTED_CHECK_COUNT).toBe(27)
   })
 })
 
 describe('verifyInstall（包内资产）', () => {
-  it('默认检查包内 skills/：未安装状态下 20 条全 PASS、退出码 0', () => {
+  it('默认检查包内 skills/：未安装状态下 27 条全 PASS、退出码 0', () => {
     const targets = resolveSkillsRoot({ repoRoot: REPO_ROOT })
     expect(targets.source).toBe('package')
     expect(targets.skillsRoot).toBe(join(REPO_ROOT, 'skills'))
@@ -88,8 +95,11 @@ describe('verifyInstall（包内资产）', () => {
     expect(actual).toEqual([
       ...EXPECTED_SKILLS.map((name: string) => `skill:${name}`),
       ...EXPECTED_REFERENCE_STACKS.map((stack: string) => `reference:${stack}`),
+      ...EXPECTED_REVIEW_REFERENCE_STACKS.map((stack: string) => `reference:${stack}`),
     ])
-    expect(new Set(actual).size).toBe(actual.length)
+    // 两个 references 目录共用同一组栈名（kind:name 会重复），检查项是否重复要按路径判。
+    const paths = checkLines(formatReport(result)).map((line) => line.split(' ').slice(3).join(' '))
+    expect(new Set(paths).size).toBe(paths.length)
     expect(exitCode(result)).toBe(0)
   })
 
