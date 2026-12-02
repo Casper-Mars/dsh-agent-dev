@@ -1,6 +1,6 @@
 <div align="center">
 
-# dsh-agent-dev
+# @casper-mars/dsh-agent-dev
 
 **装一个包，得到一支会分工、会验收的开发团队。**
 
@@ -18,7 +18,7 @@
 
 ## 这是什么
 
-`dsh-agent-dev` 不是业务应用，也不是又一个工具集——它是**一个开发团队的装配件**。
+`@casper-mars/dsh-agent-dev` 不是业务应用，也不是又一个工具集——它是**一个开发团队的装配件**。
 
 装上它，你的 dsh 主会话直接变成一个 Dev Leader：拿到「需求 + 验收标准 + 约束」后，
 自己编号 AC、拆任务、派 `dev-developer` 编码、再派 `dev-tester` 独立验收；Leader 本人
@@ -31,7 +31,7 @@
 
 ## 为什么用它
 
-| 裸 dsh | 装 `dsh-agent-dev` |
+| 裸 dsh | 装 `@casper-mars/dsh-agent-dev` |
 |--------|-------------------|
 | 你自己想「该怎么让 agent 写代码」 | Leader 人设有完整 6 阶段流程：对齐 → 隔离 → 环境 → 编码 → 自测 → 交付 |
 | 编码和验收是同一个人，自己证明自己对 | 编码派 `dev-developer`、验收派 `dev-tester`，**独立副本 + 独立复跑**才算通过 |
@@ -167,7 +167,7 @@ make compat DSH_VERSION=0.2.2-rc.2   # 等价写法
 
 1. `cordis.patch.yml` 插入 `dev-domain`（宿主层，只负责 dev 会话的权限预设切换）、
    `agent-preset-registry`（`default: dev-leader`）与 4 个 preset；
-2. **每个 preset 首项挂自己的资产插件**：`dsh-agent-dev/assets/leader`（6 个 Skill）、`/assets/developer`（8 个）、`/assets/tester`（6 个）、`/assets/reviewer`（4 个）；
+2. **每个 preset 首项挂自己的资产插件**：`@casper-mars/dsh-agent-dev/assets/leader`（6 个 Skill）、`/assets/developer`（8 个）、`/assets/tester`（6 个）、`/assets/reviewer`（4 个）；
    注册发生在该 preset 的 scope 层，四个角色的技能面互不串味；共享技能（如 `dev-environment`）在多个 preset 里各自注册一份；
 3. `dev-domain` 监听 `agent/created`，只做一件事：把 dev 会话的权限预设切到 `danger-full-access`
    （preset 属于本包时才执行）。Leader persona 由 `dev-assets-leader` 在 preset scope 注册，
@@ -227,7 +227,7 @@ node scripts/verify-install.mjs --assets /path/to/skills
 分支（确需跳过用 `ALLOW_BRANCH=1`）。`pnpm stage` 只是**暂存**，确认后再 `pnpm stage list` →
 `pnpm stage approve <stage-id>`（含 2FA）完成发布。
 
-当前**未发布 npm**（`npm view dsh-agent-dev` → 404），在那之前装包只能走本地 `link:`。
+当前**未发布 npm**（`npm view @casper-mars/dsh-agent-dev` → 404），在那之前装包只能走本地 `link:`。
 
 ## 迁移
 

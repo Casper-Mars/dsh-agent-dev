@@ -8,7 +8,7 @@
 
 - insert:
     - id: dev-domain
-      name: dsh-agent-dev
+      name: '@casper-mars/dsh-agent-dev'
       inject: ['agents']
 
     - id: agent-preset-registry
@@ -36,14 +36,14 @@
         order: 10
         plugins:
           - id: dev-assets-leader
-            name: dsh-agent-dev/assets/leader
+            name: '@casper-mars/dsh-agent-dev/assets/leader'
           # 工具呈现方式（agent scope 级）：Leader 也用 PTC，派单/验收/浏览器取证在 run_code 内组合。
           - id: tool-presentation
             name: '@deepseek-ai/dsh-agent-tool-presentation'
             config:
               mode: ptc
           - id: echuan-tools
-            name: dsh-echuan/tools/leader
+            name: '@casper-mars/dsh-echuan/tools/leader'
           - id: task-tools
             name: dsh-agent-base/tools/task-readonly
           - id: tool-fs
@@ -111,7 +111,7 @@
         order: 20
         plugins:
           - id: dev-assets-developer
-            name: dsh-agent-dev/assets/developer
+            name: '@casper-mars/dsh-agent-dev/assets/developer'
           # 工具呈现方式（agent scope 级）：Developer 用 PTC，模型只看得到
           # run_code + 由可见工具生成的 TS SDK，读写/构建/测试在一次程序内组合。
           # 回退只需把 mode 改成 native；Leader / Tester 也已用 PTC。
@@ -120,7 +120,7 @@
             config:
               mode: ptc
           - id: echuan-tools
-            name: dsh-echuan/tools/readonly
+            name: '@casper-mars/dsh-echuan/tools/readonly'
           - id: persona
             name: '@deepseek-ai/dsh-persona'
             config:
@@ -208,14 +208,14 @@
         order: 30
         plugins:
           - id: dev-assets-tester
-            name: dsh-agent-dev/assets/tester
+            name: '@casper-mars/dsh-agent-dev/assets/tester'
           # 工具呈现方式（agent scope 级）：Tester 也用 PTC，复现/验收/取证在 run_code 内组合。
           - id: tool-presentation
             name: '@deepseek-ai/dsh-agent-tool-presentation'
             config:
               mode: ptc
           - id: echuan-tools
-            name: dsh-echuan/tools/readonly
+            name: '@casper-mars/dsh-echuan/tools/readonly'
           - id: persona
             name: '@deepseek-ai/dsh-persona'
             config:
@@ -297,7 +297,7 @@
         order: 40
         plugins:
           - id: dev-assets-reviewer
-            name: dsh-agent-dev/assets/reviewer
+            name: '@casper-mars/dsh-agent-dev/assets/reviewer'
           # 工具呈现方式（agent scope 级）：reviewer 的动作多为批量读 diff / 批量检索，
           # PTC 内组合最省回合。
           - id: tool-presentation
@@ -305,7 +305,7 @@
             config:
               mode: ptc
           - id: echuan-tools
-            name: dsh-echuan/tools/readonly
+            name: '@casper-mars/dsh-echuan/tools/readonly'
           - id: persona
             name: '@deepseek-ai/dsh-persona'
             config:

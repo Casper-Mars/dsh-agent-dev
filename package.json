@@ -1,5 +1,5 @@
 {
-  "name": "dsh-agent-dev",
+  "name": "@casper-mars/dsh-agent-dev",
   "version": "0.11.0",
   "type": "module",
   "description": "开发领域包（dsh）：原生单包提供 Leader 人设、17 个只读领域 Skill 与 4 个 agent preset",
@@ -59,7 +59,8 @@
     }
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "registry": "https://npm.pkg.github.com"
   },
   "scripts": {
     "build": "pnpm clean && pnpm typecheck && tsc -p tsconfig.server.json && node scripts/copy-assets.mjs",
@@ -99,5 +100,9 @@
     "typescript": "^5.7.0",
     "vitest": "^3.0.0",
     "yaml": "^2.9.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Casper-Mars/dsh-agent-dev.git"
   }
 }

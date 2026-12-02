@@ -144,10 +144,10 @@ async function main() {
 
       // roster 若带插件列表，就验证每个 preset 都声明了自己的资产插件。
       const assets = {
-        'dev-leader': 'dsh-agent-dev/assets/leader',
-        'dev-developer': 'dsh-agent-dev/assets/developer',
-        'dev-tester': 'dsh-agent-dev/assets/tester',
-        'dev-reviewer': 'dsh-agent-dev/assets/reviewer',
+        'dev-leader': '@casper-mars/dsh-agent-dev/assets/leader',
+        'dev-developer': '@casper-mars/dsh-agent-dev/assets/developer',
+        'dev-tester': '@casper-mars/dsh-agent-dev/assets/tester',
+        'dev-reviewer': '@casper-mars/dsh-agent-dev/assets/reviewer',
       }
       for (const [presetId, moduleName] of Object.entries(assets)) {
         const own = roster.find((item) => (item.id ?? item.config?.id) === presetId)

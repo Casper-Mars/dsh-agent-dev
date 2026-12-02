@@ -73,7 +73,7 @@ describe('cordis.patch.yml 卫生', () => {
 describe('领域插件条目', () => {
   it('dev-domain 的 name / inject 与 src/plugin.ts 一致', () => {
     const entry = byId('dev-domain')
-    expect(entry.name).toBe('dsh-agent-dev')
+    expect(entry.name).toBe('@casper-mars/dsh-agent-dev')
     expect(entry.config).toBeUndefined()
     expect((entry as unknown as { inject?: string[] }).inject).toEqual(['agents'])
   })
@@ -204,15 +204,15 @@ describe('preset 路由', () => {
 describe('工具面 preset 化', () => {
   it('dev-leader 挂 echuan leader + core task-readonly', () => {
     const names = presetPluginNames('preset-dev-leader')
-    expect(names).toContain('dsh-echuan/tools/leader')
+    expect(names).toContain('@casper-mars/dsh-echuan/tools/leader')
     expect(names).toContain('dsh-agent-base/tools/task-readonly')
   })
 
   it('dev-developer / dev-tester / dev-reviewer 只挂 echuan readonly，且不挂任何 core task-*', () => {
     for (const id of ['preset-dev-developer', 'preset-dev-tester', 'preset-dev-reviewer']) {
       const names = presetPluginNames(id)
-      expect(names).toContain('dsh-echuan/tools/readonly')
-      expect(names.filter(name => name.startsWith('dsh-echuan/'))).toEqual(['dsh-echuan/tools/readonly'])
+      expect(names).toContain('@casper-mars/dsh-echuan/tools/readonly')
+      expect(names.filter(name => name.startsWith('@casper-mars/dsh-echuan/'))).toEqual(['@casper-mars/dsh-echuan/tools/readonly'])
       expect(names.some(name => name.startsWith('dsh-agent-base/tools/task-'))).toBe(false)
     }
   })
