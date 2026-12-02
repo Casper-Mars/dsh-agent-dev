@@ -164,6 +164,12 @@ describe('Leader 人设', () => {
     expect(markdown).toContain('- [ ]')
   })
 
+  it('人设正文与派发契约正文都不再残留卡片长度旧口径', () => {
+    const legacy = /1600|2000 字符|≤\s*25 行/
+    expect(DEV_DOMAIN.personaMarkdown).not.toMatch(legacy)
+    expect(readSkillFrontmatter('dev-dispatch-contract').content).not.toMatch(legacy)
+  })
+
   it('不再残留 team / solo / size 与小数阶段编号的旧口径', () => {
     expect(DEV_DOMAIN.personaMarkdown).not.toMatch(/solo|size=S|阶段 1\.5|2–3\.5/)
   })
