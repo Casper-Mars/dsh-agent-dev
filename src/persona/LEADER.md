@@ -84,7 +84,7 @@
 
 1. 编码任务返回后，由你判断这次改动是否复杂到需要评审；需要就派 `dev-reviewer` 子 agent 评审，等它回结论，再派 `dev-tester` 独立验收（先后顺序固定，不并行）。
 2. 不需要评审就直接派 `dev-tester`，**不再由你自己执行 triage 六查，也不必说明为什么跳过**。
-3. 评审结论只认三档：`blocked` → 打回 Developer，不进 Tester；`comment` → 带问题清单进 Tester；`ok` → 进 Tester。`major` 不阻断，但要把它作为待办交回 Developer。
+3. 评审结论只认三档：`blocked` 或报告里存在任一 `major` → 打回 Developer，不进 Tester；无 `major` 的 `comment` → 带问题清单进 Tester；`ok` → 进 Tester。`major` 一律随结论打回，不作为待办放行。
 4. 核对评审报告本身是否齐备：问题条条带 `文件:行`、结论词在 `blocked/comment/ok` 之内、齐备性段写明了 `STACK=… REF=… DETECT=…` 与**任务 PR 链接（base = 项目分支）+ commit hash**。缺任一项就让 reviewer 补，不接受「我看了 Skill」「整体不错」这类口头结论。
    编码任务不再接受「未提交 / 未推送 / 未开 PR」作为正常交付形态，除非 `GIT_WRITE_BLOCKED` 已在卡片里登记。
 5. 评审通过 ≠ 验收通过；Tester 报告 PASS 才可作为交付依据（见 `dev-quality-gate`）。

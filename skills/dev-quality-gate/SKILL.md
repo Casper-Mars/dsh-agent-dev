@@ -30,7 +30,7 @@ whenToUse: 收到子 agent 产物或 Tester 报告、准备 commit、准备把�
 | 能否作为交付依据 | **不能** | **能** |
 | 典型误判 | 「tsc 过了就算评审通过」 | 只跑对方脚本、不写独立断言 |
 
-结论口径：**评审通过 ≠ 验收通过**。reviewer 的 `blocked` 是门禁（打回 Developer，不进 Tester）；`comment` / `ok` 都必须再派 Tester。不需要评审时直接派 Tester，不补写跳过理由。
+结论口径：**评审通过 ≠ 验收通过**。reviewer 的 `blocked` 或报告里存在任一 `major` 都是门禁（打回 Developer，不进 Tester）；只有无 `major` 的 `comment` / `ok` 才再派 Tester。不需要评审时直接派 Tester，不补写跳过理由。
 
 ### 1.1 四道门，Leader 只执行最后一道（重要）
 
@@ -181,7 +181,7 @@ $ pnpm build → exit 0
 - [ ] 齐备性段写明了 `STACK=… REF=… DETECT=…` 与任务 PR 链接 + commit
 - [ ] 每条 AC 都能在产物里找到对应位置
 - [ ] reviewer 给的是评审结论，不是 PASS / FAIL（是 → 说明它越界了，打回）
-- [ ] 已决定：进 Tester / 打回 Developer / 升级
+- [ ] 已决定：进 Tester / 打回 Developer / 升级；报告里存在任一 major 时必须是打回 Developer
 
 ### 验收（Tester 报告核对）
 
