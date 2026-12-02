@@ -1,7 +1,7 @@
 /**
  * `cordis.patch.yml` 契约（任务-04）。
  *
- * patch 是安装期的**唯一装配入口**：领域插件、3 个 agent preset、主会话默认
+ * patch 是安装期的**唯一装配入口**：领域插件、4 个 agent preset、主会话默认
  * preset 与子 agent 兜底都写在这里。本文件用真实 YAML 解析断言结构，
  * 避免正则误判注释。
  */
@@ -59,12 +59,13 @@ describe('cordis.patch.yml 卫生', () => {
     }
   })
 
-  it('恰好 3 个 agent preset，id 为 dev-leader / dev-developer / dev-tester', () => {
+  it('恰好 4 个 agent preset，id 顺序为 leader / developer / tester / reviewer', () => {
     const presets = INSERTED.filter((item) => item.name === '@deepseek-ai/dsh-agent-preset')
     expect(presets.map((item) => (item.config as { id: string }).id)).toEqual([
       'dev-leader',
       'dev-developer',
       'dev-tester',
+      'dev-reviewer',
     ])
   })
 })
@@ -86,7 +87,7 @@ describe('主会话 preset（dev-leader）', () => {
     expect(names).not.toContain('@deepseek-ai/dsh-persona')
   })
 
-  it('内层 tool-subagent 兜底为只读的 dev-tester，限深 1', () => {
+  it('内层 tool-subagent 兜底为只读的 dev-tester，可派发枚举含 dev-reviewer，限深 1', () => {
     const config = byId('preset-dev-leader').config as {
       plugins: Array<{ id: string; config?: Record<string, unknown> }>
     }
@@ -94,7 +95,7 @@ describe('主会话 preset（dev-leader）', () => {
     expect(subagent).toBeDefined()
     expect(subagent?.config).toMatchObject({
       agentPreset: 'dev-tester',
-      allowedAgentPresets: ['dev-developer', 'dev-tester'],
+      allowedAgentPresets: ['dev-developer', 'dev-reviewer', 'dev-tester'],
       maxDepth: 1,
     })
   })
@@ -122,7 +123,7 @@ describe('主会话工具面扩展', () => {
   })
 
   it('子 agent preset 不挂 schedule / plan-mode / workflow（编排留在 Leader）', () => {
-    for (const id of ['preset-dev-developer', 'preset-dev-tester']) {
+    for (const id of ['preset-dev-developer', 'preset-dev-tester', 'preset-dev-reviewer']) {
       const config = byId(id).config as { plugins: Array<{ id: string }> }
       const ids = config.plugins.map((plugin) => plugin.id)
       expect(ids).toContain('tool-jobs')
@@ -134,7 +135,7 @@ describe('主会话工具面扩展', () => {
 })
 
 describe('子 agent preset', () => {
-  it.each(['preset-dev-developer', 'preset-dev-tester'])('%s 自带 persona', (id) => {
+  it.each(['preset-dev-developer', 'preset-dev-tester', 'preset-dev-reviewer'])('%s 自带 persona', (id) => {
     expect(presetPluginNames(id)).toContain('@deepseek-ai/dsh-persona')
   })
 
@@ -153,7 +154,7 @@ describe('子 agent preset', () => {
 })
 
 describe('PTC 呈现', () => {
-  it.each(['preset-dev-leader', 'preset-dev-developer', 'preset-dev-tester'])('%s 挂 tool-presentation，模式为 ptc', (id) => {
+  it.each(['preset-dev-leader', 'preset-dev-developer', 'preset-dev-tester', 'preset-dev-reviewer'])('%s 挂 tool-presentation，模式为 ptc', (id) => {
     const config = byId(id).config as {
       plugins: Array<{ id: string; name: string; config?: Record<string, unknown> }>
     }
@@ -175,9 +176,28 @@ describe('preset 路由', () => {
     expect(entry).toBeDefined()
     expect(entry?.config).toMatchObject({
       agentPreset: 'dev-tester',
-      allowedAgentPresets: ['dev-developer', 'dev-tester'],
+      allowedAgentPresets: ['dev-developer', 'dev-reviewer', 'dev-tester'],
       maxDepth: 1,
     })
+  })
+
+  it('两处 tool-subagent 的 agentPreset 都在 allowedAgentPresets 内（对齐运行时装配期硬校验）', () => {
+    const subagentConfigs = [
+      ...(byId('preset-dev-leader').config as {
+        plugins: Array<{ id: string; config?: Record<string, unknown> }>
+      }).plugins
+        .filter((plugin) => plugin.id === 'tool-subagent')
+        .map((plugin) => plugin.config),
+      TOP_LEVEL.find((item) => item.id === 'tool-subagent')?.config,
+    ]
+
+    expect(subagentConfigs).toHaveLength(2)
+    for (const config of subagentConfigs) {
+      const agentPreset = (config as { agentPreset?: string }).agentPreset
+      const allowed = (config as { allowedAgentPresets?: string[] }).allowedAgentPresets ?? []
+      expect(agentPreset).toBeDefined()
+      expect(allowed, `${agentPreset} 不在 allowedAgentPresets 内`).toContain(agentPreset)
+    }
   })
 })
 
@@ -188,8 +208,8 @@ describe('工具面 preset 化', () => {
     expect(names).toContain('dsh-agent-base/tools/task-readonly')
   })
 
-  it('dev-developer / dev-tester 只挂 echuan readonly，且不挂任何 core task-*', () => {
-    for (const id of ['preset-dev-developer', 'preset-dev-tester']) {
+  it('dev-developer / dev-tester / dev-reviewer 只挂 echuan readonly，且不挂任何 core task-*', () => {
+    for (const id of ['preset-dev-developer', 'preset-dev-tester', 'preset-dev-reviewer']) {
       const names = presetPluginNames(id)
       expect(names).toContain('dsh-echuan/tools/readonly')
       expect(names.filter(name => name.startsWith('dsh-echuan/'))).toEqual(['dsh-echuan/tools/readonly'])
@@ -199,7 +219,7 @@ describe('工具面 preset 化', () => {
 })
 
 describe('压缩组', () => {
-  it.each(['preset-dev-leader', 'preset-dev-developer', 'preset-dev-tester'])(
+  it.each(['preset-dev-leader', 'preset-dev-developer', 'preset-dev-tester', 'preset-dev-reviewer'])(
     '%s 挂 compaction 组（/compact + 自动压缩）',
     (id) => {
       const config = byId(id).config as { plugins: Array<{ id: string; name: string; config?: unknown }> }

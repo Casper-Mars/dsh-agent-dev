@@ -12,9 +12,9 @@
 # 三层判据：
 #   1. 安装准入：dsh 用包自带的 engines.dsh / peerDependencies 判定兼容性，
 #      不满足会直接拒绝安装并打印 requirements（这是 manifest 层）；
-#   2. patch 组合：`dsh --profile <p> --dump-config` 能把 dev-domain 与 3 个 preset
+#   2. patch 组合：`dsh --profile <p> --dump-config` 能把 dev-domain 与 4 个 preset
 #      组进配置树（这是装配层，schema 变更会在这里炸）；
-#   3. 运行时装配：冷启动 profile，断言 15 个 Skill 与 3 个 preset 真的注册成功
+#   3. 运行时装配：冷启动 profile，断言 17 个 Skill 与 4 个 preset 真的注册成功
 #      （这是运行层，服务契约变更 / 模块解析失败会在这里暴露）。
 #
 # 退出码：全部目标通过为 0，任一目标失败为 1，用法错误为 2。
@@ -91,14 +91,14 @@ check_one() {
     fi
 
     local missing=0
-    for needle in "id: dev-domain" "default: dev-leader" "id: preset-dev-leader" "id: preset-dev-developer" "id: preset-dev-tester"; do
+    for needle in "id: dev-domain" "default: dev-leader" "id: preset-dev-leader" "id: preset-dev-developer" "id: preset-dev-tester" "id: preset-dev-reviewer"; do
       if ! grep -qF "$needle" "$work/dump.yml"; then
         err "组合结果缺少「$needle」"
         missing=1
       fi
     done
     [ "$missing" -eq 0 ] || exit 1
-    echo "[dsh-compat] PASS patch 组合（dev-domain + 3 个 preset）"
+    echo "[dsh-compat] PASS patch 组合（dev-domain + 4 个 preset）"
 
     # 3) 运行时：探针必须从 dsh 安装目录运行，裸导入 @deepseek-ai/dsh 才能解析
     cp "$ROOT/scripts/compat-probe.mjs" "$work/probe.mjs"
@@ -110,7 +110,7 @@ check_one() {
       err "运行时探针未通过（dsh $resolved）"
       exit 1
     fi
-    echo "[dsh-compat] PASS 运行时装配（13 Skill + 3 preset）"
+    echo "[dsh-compat] PASS 运行时装配（17 Skill + 4 preset）"
   )
 
   local status=$?
