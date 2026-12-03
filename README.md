@@ -107,12 +107,32 @@ dsh --profile <p> --dump-config | grep -E "dev-domain|preset-dev-"
 
 装好后主会话就是 Dev Leader。给它「需求 + 验收标准 + 约束」，它会编号 AC、拆任务、派发
 `dev-developer` 编码；改动够复杂时再派 `dev-reviewer` 按栈评审，然后派 `dev-tester` 独立验收
-（评审与验收串行；不需要评审就直接进 Tester，不补写跳过理由）。Leader 不写业务代码、也不自己下场评：
+（评审与验收串行；四类证据默认全要，省哪一类都要给替代证据）。Leader 不写业务代码、也不自己下场评：
 一律派发子 agent 干活，Leader 只做元操作（读代码 / 写交付说明 / 立项建项目分支与 worktree / commit 与 push / 开 PR / 环境管理与核销）。
 
 **Git 流程**：一个项目 = 一条 `feat/<项目号>-<描述>` 分支 + 一个 worktree；每个任务只在这条分支上提交
 （`feat(task-04): ...`），不建分支、不合并 main；全部任务验收通过后开一个 PR 合入 `main`（merge commit，
 需人确认）。
+
+### Leader 按任务组队：判断框架 + 能力目录 + 不变量
+
+Leader 不查「改动类别 → 派谁」的档位表，而是每张卡现场判断投多少证据、用哪些能力：
+
+- **判断框架**（`src/persona/LEADER.md` 的「调度判断」）：派发前答六问——这次坏起来最贵的是什么、
+  错了谁会先发现、我能不能说出它的失败路径、最便宜的不同来源证据是什么、怎么撤回、这次省了什么
+  省不省得起。答不上来的那一条就是证据缺口，缺口意味着不许省。
+- **能力目录**（`skills/dev-dispatch-contract` 的「能力与代价」）：每项能力写清挡什么风险、代价多少、
+  省掉要拿什么替代证据、什么条件下不可省。它是能力清单，不是对应表。
+- **四条不变量**（`skills/dev-quality-gate` 的「不可让渡的不变量」）：危险面不交易、独立证据不放弃、
+  破坏性操作先问、判断必须留痕——只允许更严，没有「省略」这个动作。
+- **默认保守 + 省略需论证**：四类证据（自测 / 结构评审 / 独立验收 / 审阅）默认全要；要省必须指名
+  省的是哪项能力、拿什么替代证据（命令 + 退出码 / 断言 `文件:行` / 可复核动作）补上、失败信号谁在
+  哪个环节看，缺一条就不成立。
+- **事实轨迹**：判断留一行机器可解析的 `DISPATCH=` 轨迹（面 / 省略 / 替代 / 证据 / 危险面 / 判者 / 时点），
+  随回执提交。规则正文里不写自省内容（agent 不自评判断得准不准），质量结论由外部系统出。
+
+这套口径由 `tests/dispatch-tuning.spec.ts` 的 9 条机检守着：四条不变量同词、旧正向映射清零、
+轨迹七字段齐、能力目录四列齐、反向断言「不出现自省字段」、判断小节不含阈值。
 
 ## 版本兼容性
 
@@ -189,7 +209,7 @@ make compat DSH_VERSION=0.2.2-rc.2   # 等价写法
 ```bash
 pnpm typecheck        # tsc --noEmit
 pnpm build            # 产出 dist-server/；npm pack 的内容依赖它
-pnpm test             # vitest run：7 个 spec、141 个用例
+pnpm test             # vitest run：9 个 spec、159 个用例
 pnpm verify:install   # 27/27 PASS：17 个 SKILL.md + 两组 references（各 5 个栈文档）
 pnpm compat           # dsh 兼容性三层校验（默认 npm latest）
 npm pack --dry-run    # 发布内容清单（必须在 build 之后执行）
@@ -201,7 +221,7 @@ npm pack --dry-run    # 发布内容清单（必须在 build 之后执行）
 |------|----------|
 | `pnpm typecheck` | 退出码 0，无类型错误 |
 | `pnpm build` | 退出码 0，产出 `dist-server/index.js`、`dist-server/cordis.patch.yml` 与 `dist-server/persona/LEADER.md` |
-| `pnpm test` | **141 passed**、退出码 0（测试集为空会直接失败） |
+| `pnpm test` | **159 passed**、退出码 0（测试集为空会直接失败） |
 | `pnpm verify:install` | 27 行 `PASS`、退出码 0；任一 `FAIL` 退出码 1；目录 / 参数错误退出码 2 |
 | `pnpm compat` | 每个目标输出 `PASS 插件安装准入` / `PASS patch 组合` / `PASS 运行时装配`，退出码 0 |
 | `npm pack --dry-run` | build 后共 59 个文件；含 `skills/` 32 个文件、`cordis.patch.yml`、`dist-server/`、`scripts/verify-install.mjs`；不含 `src/`、`tests/`、`node_modules/` |
@@ -282,7 +302,7 @@ dsh plugin --profile <p> add dsh-rsi-agent@0.1.x   # 回滚必需：旧 patch �
 │  ├─ dsh-compat.sh              # 兼容性三层校验（安装 → 组合 → 冷启动）
 │  ├─ compat-probe.mjs           # 冷启动探针：断言 17 个 Skill / 4 个 preset / 默认 preset
 │  └─ dsh-versions.mjs           # 解析待校验的 dsh 版本，产出 CI matrix
-├─ tests/                        # 7 个 spec：domain / plugin / patch / firmware-registration / verify-install / compat-probe / reviewer-skill
+├─ tests/                        # 9 个 spec：domain / plugin / patch / firmware-registration / verify-install / compat-probe / reviewer-skill / review-gate / dispatch-tuning
 ├─ tsconfig.json                 # 类型检查
 ├─ tsconfig.server.json          # 编译到 dist-server/
 └─ Makefile                      # check / compat / stage / publish 入口
