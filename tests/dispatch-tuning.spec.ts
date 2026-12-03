@@ -60,9 +60,18 @@ function markdownFilesUnder(dir: string): string[] {
     .map((name) => path.join(dir, name))
 }
 
-/** 规则正文扫描面：随包 Skill + 人设 + preset 正文，也就是模型真正读得到的那些字。 */
+/**
+ * 规则正文扫描面：随包 Skill + 人设 + preset 正文，外加仓库自述（README / AGENTS）——
+ * 后两份模型也读得到，口径漂移一样会把旧范式带回来。
+ */
 function ruleCorpus(): string[] {
-  return [...markdownFilesUnder('skills'), ...markdownFilesUnder('src/persona'), 'cordis.patch.yml']
+  return [
+    ...markdownFilesUnder('skills'),
+    ...markdownFilesUnder('src/persona'),
+    'cordis.patch.yml',
+    'README.md',
+    'AGENTS.md',
+  ]
 }
 
 /** 取人设里某个二级小节（到下一个二级标题为止）；切片不存在直接判红。 */
@@ -117,8 +126,17 @@ describe('调度判断：事实轨迹与能力目录', () => {
       .split('\n')
       .find((line) => line.trim().startsWith('DISPATCH='))
     expect(traceLine, '派发契约里没有以 DISPATCH= 开头的轨迹样例').toBeDefined()
-    const missing = TRACE_FIELDS.filter((field) => !(traceLine as string).includes(`${field}:`))
+
+    // 按全角竖线切段再取键名：子串匹配会让「危险面:」冒充「面:」，删掉 `面` 字段也照样绿。
+    const keys = (traceLine as string)
+      .trim()
+      .replace(/^DISPATCH=/, '')
+      .split('｜')
+      .map((segment) => segment.slice(0, segment.indexOf(':')).trim())
+
+    const missing = TRACE_FIELDS.filter((field) => !keys.includes(field))
     expect(missing, `轨迹行缺字段：${missing.join(' / ')}`).toEqual([])
+    expect(keys, `轨迹行字段名与契约不符：${keys.join(' / ')}`).toEqual([...TRACE_FIELDS])
   })
 
   it('断言 5：人设里有六问的两个核心问句（最贵的失败 / 谁会先发现）', () => {

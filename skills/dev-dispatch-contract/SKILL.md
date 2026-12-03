@@ -24,10 +24,13 @@ whenToUse: 准备调用 subagent 派发任务之前，或收到子 agent 回报�
 | 实施：写代码 / 改文件 / 写测试 / 改配置 | 无（执行本身，但它是唯一合法的产出通道） | `dev-developer` | 所有写操作都走这里，纯文档 / 纯脚本改动也一样 |
 | 结构评审 | 设计层错：边界、错误处理、可维护性、结构漂移 | `dev-reviewer` | 只读；产出评审报告，不碰 PR；需要时在独立验收前串行派一次 |
 | 独立验收 | 「自己验自己」的盲区：环境差异、断言被放宽、AC 漏判 | `dev-tester` | 编码任务默认要有独立证据，形态见 `dev-quality-gate` §4 |
-| 交付动作：任务分支 / worktree 创建、`git commit` / `push` 任务分支、开任务 PR | 主线被污染、改动不可追溯 | 不单独派发，写进 `dev-developer` 卡 | 属 Developer 交付动作（实测：Leader 代做占 15 次调用易出错） |
-| 需求拆解、进度汇报、Wiki 维护 | 无（元操作） | 不派发 | Leader 自己做 |
 
 这是一张**能力清单**，不是「某类改动就用哪几项」的对应表：用它看「哪项能力挡的正是这个风险」，不用它把改动分成几档。挡得上就上，挡不上才谈省略（见「能力与代价」）。
+
+不走派发的两类（它们是元操作与交付动作，不是可供取舍的能力，所以不在表内）：
+
+- **交付动作**（任务分支 / worktree 创建、`git commit` / `push` 任务分支、开任务 PR）：写进 `dev-developer` 卡片，属 Developer 交付动作；实测 Leader 代做占 15 次调用且易出错。它挡的风险是「主线被污染 / 改动不可追溯」，永远不可省。
+- **需求拆解、进度汇报、Wiki 维护**：Leader 元操作，不派发，也没有「省略」可言。
 
 - `subagent` 的 `agent_preset` 枚举只有 `dev-developer` / `dev-reviewer` / `dev-tester` 三项，`dev-leader` 不可作为派发目标；漏传时兜底落到 `dev-tester`，reviewer 必须显式传。
 - 评审与验收串行：reviewer 出结论后才派 Tester，不同时起跑。
