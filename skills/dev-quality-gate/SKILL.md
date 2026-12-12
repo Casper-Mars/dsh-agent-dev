@@ -70,7 +70,7 @@ cat Makefile go.mod pyproject.toml setup.cfg 2>/dev/null      # 通用 / Go / Py
 ls build-profile.json5 oh-package.json5 2>/dev/null            # 鸿蒙
 ```
 
-通用三件套，顺序固定：`typecheck` → `test` → `build`；命令按 `references/<stack>.md` 取（本次栈文档由 `dev-test-strategy` 的检测表给出）。
+通用三件套，顺序固定：`typecheck` → `test` → `build`；命令按 `skills/dev-test-strategy/references/<stack>.md` 取（具体栈文档由 `dev-test-strategy` 的检测表给出）。
 
 规则：
 

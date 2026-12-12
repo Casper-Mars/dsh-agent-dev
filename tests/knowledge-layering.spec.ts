@@ -50,13 +50,18 @@ const CHECKED_SKILLS = [
 /** 两组栈路由参考（各自的 references/ 目录不同、用途不同）。 */
 const STRATEGY_SKILLS = ['dev-test-strategy', 'dev-review-strategy'] as const
 
-/** 按栈命令指纹：五套栈各取一条只在 ref 里该出现的命令。 */
+/**
+ * 按栈命令指纹 → 它该住的那份 ref：五套栈各取一条只在 ref 里该出现的命令。
+ *
+ * 带 ref 字段是为了防空转：先逐条证明指纹确实住在对应 ref 里，再断言角色层没有；
+ * 某条指纹从 ref 里消失时本断言立刻变红，而不是静默失去判别力。
+ */
 const STACK_COMMAND_FINGERPRINTS = [
-  'pnpm install --frozen-lockfile',
-  'go test ./...',
-  'uv run pytest',
-  'ohpm install',
-  'hvigorw assembleHap',
+  { fingerprint: 'pnpm install --frozen-lockfile', ref: 'node-ts.md' },
+  { fingerprint: 'go test ./...', ref: 'go.md' },
+  { fingerprint: 'uv run pytest', ref: 'python.md' },
+  { fingerprint: 'ohpm install', ref: 'harmony-arkts.md' },
+  { fingerprint: 'hvigorw assembleHap', ref: 'harmony-arkts.md' },
 ] as const
 
 /** 按空行切段后，长度 ≥ 40 字的段落（与 tests/reviewer-skill.spec.ts 同口径）。 */
@@ -117,14 +122,16 @@ function overlappingParagraphs(body: string, source: ReadonlySet<string>): strin
 
 describe('1. 角色层零按栈命令', () => {
   it('两份角色 Skill 正文里没有五套栈的命令指纹', () => {
-    // 防空转：先证明指纹清单里的命令确实住在 ref 里。
-    const nodeTs = readFileSync(path.join(SKILLS_ROOT, 'dev-test-strategy', 'references', 'node-ts.md'), 'utf8')
-    expect(nodeTs).toContain(STACK_COMMAND_FINGERPRINTS[0])
+    // 防空转：五条指纹逐条证明住在各自的 ref 里（少一条就变红，而不是空转）。
+    for (const { fingerprint, ref } of STACK_COMMAND_FINGERPRINTS) {
+      const markdown = readFileSync(path.join(SKILLS_ROOT, 'dev-test-strategy', 'references', ref), 'utf8')
+      expect(markdown, `references/${ref} 里找不到指纹「${fingerprint}」`).toContain(fingerprint)
+    }
 
     const hits: string[] = []
     for (const name of ROLE_SKILLS) {
       const body = readSkillBody(name)
-      for (const fingerprint of STACK_COMMAND_FINGERPRINTS) {
+      for (const { fingerprint } of STACK_COMMAND_FINGERPRINTS) {
         if (body.includes(fingerprint)) hits.push(`${name} → ${fingerprint}`)
       }
     }
