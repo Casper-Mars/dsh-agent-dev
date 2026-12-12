@@ -210,7 +210,7 @@ make compat DSH_VERSION=0.2.2-rc.2   # 等价写法
 pnpm typecheck        # tsc --noEmit
 pnpm build            # 产出 dist-server/；npm pack 的内容依赖它
 pnpm test             # vitest run：10 个 spec、165 个用例
-pnpm verify:install   # 27/27 PASS：全部 SKILL.md + 两组 references（各 5 个栈文档）
+pnpm verify:install   # 27/27 PASS：全部 SKILL.md + 两组 references
 pnpm compat           # dsh 兼容性三层校验（默认 npm latest）
 npm pack --dry-run    # 发布内容清单（必须在 build 之后执行）
 ```

@@ -78,7 +78,7 @@ whenToUse: 准备调用 subagent 派发任务之前，或收到子 agent 回报�
    - 派 Developer：`dev-role-developer` + `dev-test-strategy`
    - 派 Tester：`dev-role-tester` + `dev-test-strategy`
    - 派 Reviewer：`dev-role-reviewer` + `dev-review-strategy`（判栈用它自己的策略 Skill，不是 `dev-test-strategy`）
-   - 本条卡不写按栈命令正文（含 `pnpm test` 这类具体命令串）；门禁只写入口名 / 表位置 + 预期退出码
+   - 本条卡不写按栈命令正文（含 `pnpm test` 这类具体命令串）；门禁只写**命令表的行标题 / 位置**（不是 command 字面量）+ 预期退出码
    - 关键词：Wiki 检索「Skill 写作规范 / 派发契约」
 9. 交付格式：项目分支 + 本任务 commit hash + **任务 PR 链接（base=项目分支）** + diff 范围 <基线>..<commit>；
    证据按 §2.1 分级由 Developer 选（默认 L0/L1；要求 L2 时在本项写理由）；未覆盖项与风险。
@@ -96,7 +96,7 @@ whenToUse: 准备调用 subagent 派发任务之前，或收到子 agent 回报�
 
 - 第 6 项：UI 任务写「路由 + 操作 → 看到什么」，一次观察即可确认；非 UI 任务写「门禁入口 + 预期退出码与关键输出」，
   入口由子 agent 从仓库命令表或 REF 取，**卡片不抄命令正文**。仓库没有命令表时，写 REF 的节标题 + 预期输出
-  （例如「按 `references/node-ts.md` §5 跑测试，期望 165 passed」）。
+  （例如「按 `dev-test-strategy/references/node-ts.md` 的『测试』节跑测试，期望 `165 passed`」）。
   两种形态都禁止「体验良好」「符合规范」这类不可观察表述，也禁止要求「每条 AC 一条证明脚本」。
 - 第 3 项必须压到 1 行：任务目标 / 范围 / 依赖 / 不做清单**不得抄进卡片**（它们在派单消息与平台任务正文里）。
 - 卡片不设长度上限：字符数与行数都不卡（原上限已取消）。判断标准只有一条：子 agent 拿到卡片，不需要再问一句就能开工。
@@ -151,7 +151,7 @@ whenToUse: 准备调用 subagent 派发任务之前，或收到子 agent 回报�
 | `STACK` | `harmony-arkts` / `go` / `python` / `react` / `node-ts` / `unknown` | 只用这 6 个词，不写自由文本 | 用**该角色加载的那份**策略 Skill 的 `references/` 比对 5 个栈文件名；`react-ui.md` 是专项路由、不作栈锚 |
 | `REF` | `references/<stack>.md`（`<stack>` 与 `STACK` 对应）；或 `none`（**仅** `STACK=unknown` 时合法） | 相对路径，不写绝对路径、不写包根 | 用**该角色加载的那份**策略 Skill：`ls <包根>/skills/<该策略 Skill>/references/<stack>.md` |
 | `DETECT` | 目标仓库内**真实存在**的清单文件，写**相对仓库根**的路径（如 `services/api/go.mod`） | 多栈仓库写本次 diff 落点目录下的那个，不写仓库根 | 在目标仓库 `ls <DETECT>` |
-| `SKILL_TOOL`（可选第四字段） | `absent` | 只在没有 `skill` 工具时追加 | 有该字段时按**该角色** Skill 的「ref 路由」节核对兜底路径（Reviewer 侧对应 `dev-review-strategy` 的 references 路径） |
+| `SKILL_TOOL`（可选第四字段） | `absent` | 只在没有 `skill` 工具时追加 | 有该字段时按**该角色** Skill 的「ref 路由」节核对兜底路径（该节在 `dev-role-developer` / `dev-role-tester`；该角色没有此节时，按**该角色加载的那份**策略 Skill 的 references 包内路径核对，Reviewer 走 `dev-review-strategy`） |
 
 两条形态约束：
 
@@ -159,7 +159,8 @@ whenToUse: 准备调用 subagent 派发任务之前，或收到子 agent 回报�
 - **可回溯**：回执正文里至少一条命令能在对应 `REF` 里 `grep -F` 命中原文。命中不了的命令视为凭记忆写的。
   该判据核的是**命令出处**（是否真出自 REF），不核卡片；卡片里有没有命令串由人守（见 `AGENTS.md` 第 9 节）。
 
-**`unknown` 形态为什么必须存在**：`dev-test-strategy` 的「未识别栈的兜底」要求走 README / Makefile / CI 三选一，
+**`unknown` 形态为什么必须存在**：**该角色加载的那份**策略 Skill 的「未识别栈的兜底」节
+（`dev-test-strategy` 与 `dev-review-strategy` 各有这一节）要求走 README / Makefile / CI 三选一，
 但三锚点原本假设总有 ref 可指。不给 `STACK=unknown REF=none` 这个合法出口，子 agent 只能编一个栈名。
 兜底路径下的回报口径：`STACK=unknown REF=none DETECT=<CI 或自述文件路径>`，另加一句「无自动化测试基线」。
 
@@ -305,8 +306,7 @@ DISPATCH=面:src,skills｜省略:结构评审｜替代:pnpm test:exit0+tests/dis
 - 禁止在卡片内写按栈命令正文（`references/<stack>.md` 里那套做法，如 `pnpm install …` / `go test ./...`）：
   命令只从 REF 复制，写进卡片就让「是否真读了 ref」无法观测。
   边界：卡片里的门禁以**仓库既有命令表**指代（例如「按仓库 `AGENTS.md` 第 2 节命令表跑四道门」），
-  AC 里仍写**预期退出码与关键输出**——第 6 项的「命令 + 预期退出码」由此落到「门禁入口 + 退出码」，
-  既不与「命令只从 REF 复制」冲突，也不让卡片变成按栈命令的第二份正文。
+  AC 里仍写**预期退出码与关键输出**；既不与「命令只从 REF 复制」冲突，也不让卡片变成按栈命令的第二份正文。
 - 禁止要求「每条 AC 一条脚本 / 一个断言」——那是在逼子 agent 先造测量装置。
 - 禁止在卡片里点名验证手段（指定某个截图脚本、要求把断言/截图脚本写进仓库）。
 - 禁止在工具参数里内联长脚本（heredoc / `node -e` / 多行 JSON > 20 行）；先 `write` 落文件再执行。
@@ -368,7 +368,8 @@ DISPATCH=面:src,skills｜省略:结构评审｜替代:pnpm test:exit0+tests/dis
 - [ ] 第 3 项 ≤ 1 行，未复述目标 / 范围 / 依赖 / 不做清单；卡片未引用平台工具名
 - [ ] 卡片正文直接进 `subagent` 的 `prompt`，未先 `write` 成文件
 - [ ] 派发前自检：这条要求会不会逼子 agent 先造一个测量装置？会 → 改写卡片
-- [ ] 第 6 项是行为清单（路由 + 操作 → 看到什么）或可判定条目（命令 + 退出码），二选一不混用
+- [ ] 第 6 项是行为清单（路由 + 操作 → 看到什么）或可判定条目（**门禁入口 + 预期退出码与关键输出**，
+      或 **REF 节标题 + 预期输出**），二选一不混用
 - [ ] 没有要求「每条 AC 一条脚本」、没有点名验证手段、没有要求把截图/断言脚本写进仓库
 - [ ] 省略项都指名了能力、替代证据与失败信号（无省略写「无省略」）；六问问过
 - [ ] 回执要写的 `DISPATCH=` 轨迹行位置已交代（七字段：面 / 省略 / 替代 / 证据 / 危险面 / 判者 / 时点）
@@ -377,9 +378,9 @@ DISPATCH=面:src,skills｜省略:结构评审｜替代:pnpm test:exit0+tests/dis
 - [ ] 第 5 项写死了任务分支名、worktree 路径、基线 hash 三样；项目分支只读引用
 - [ ] 约束写明授权边界：可 push 任务分支 / 可开任务 PR（base=项目分支）；禁止 push 项目分支与默认分支、禁止合并、禁止改他人 worktree
 - [ ] 交付格式写明项目分支 + 任务 commit + **任务 PR 链接** + 命令退出码 + 未覆盖项
-- [ ] 第 8 项已写角色 Skill + `dev-test-strategy` 清单，且带 `STACK=… REF=… DETECT=…` 路由回报要求
-      （未写 = 卡片不合格，不派发）
-- [ ] 锚点可核对之一：`ls <包根>/skills/dev-test-strategy/references/<stack>.md` 能命中
+- [ ] 第 8 项已写角色 Skill + **该角色加载的那份**策略 Skill（Developer / Tester：`dev-test-strategy`；
+      Reviewer：`dev-review-strategy`），且带 `STACK=… REF=… DETECT=…` 路由回报要求（未写 = 卡片不合格，不派发）
+- [ ] 锚点可核对之一：`ls <包根>/skills/<该角色加载的策略 Skill>/references/<stack>.md` 能命中
       （`STACK=unknown` 时 `REF` 必须是 `none`，不做此检查）
 - [ ] 锚点可核对之二：在目标仓库里 `ls <DETECT>` 能命中，且 `DETECT` 是相对仓库根的路径、不是仓库根
 - [ ] 第 10 项 `delivery_mode` 已确认（`workspace` 时写明 Tester 的取物方式）
