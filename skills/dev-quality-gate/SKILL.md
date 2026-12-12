@@ -56,7 +56,7 @@ whenToUse: 收到子 agent 产物或 Tester 报告、准备 commit、准备把�
 5. 逻辑：同一文档前后是否矛盾，引用路径是否存在。
 6. 命令：回报里的命令与退出码是否齐全；缺一项就退回补证据。
 
-Leader 侧只保留一件机械事：**核对评审报告本身是否齐备**——问题条条带 `文件:行`、结论词在 `blocked/comment/ok` 之内、齐备性段写明了 `STACK=… REF=… DETECT=…` 与 PR 链接 + commit。缺项就让 reviewer 补，不自己重做六查。
+Leader 侧只保留一件机械事：**核对评审报告本身是否齐备**——问题条条带 `文件:行`、结论词在 `blocked/comment/ok` 之内、齐备性段写明了 `STACK=… SKILL=… DETECT=…` 与 PR 链接 + commit。缺项就让 reviewer 补，不自己重做六查。
 
 ### 3. 跑必修命令（Developer 自测；独立验收复跑；Leader 只读记录）
 
@@ -70,13 +70,41 @@ cat Makefile go.mod pyproject.toml setup.cfg 2>/dev/null      # 通用 / Go / Py
 ls build-profile.json5 oh-package.json5 2>/dev/null            # 鸿蒙
 ```
 
-通用三件套，顺序固定：`typecheck` → `test` → `build`；命令按 `skills/dev-test-strategy/references/<stack>.md` 取（具体栈文档由 `dev-test-strategy` 的检测表给出）。
+通用三件套，顺序固定：`typecheck` → `test` → `build`；命令按栈 skill 取（`skills/<stack>/SKILL.md`，判栈由子 agent 按仓库根清单文件自己做，栈 skill 的「检测信号」节给出判据）。
 
 规则：
 
 - 以上是**候选**，最终以仓库实际脚本为准；仓库没有某类脚本时写「仓库无 typecheck 脚本」，**不许自造命令凑数**。
 - 有 `lint` / `format:check` 也跑；缺项同样要写明。
 - 每条命令记录完整命令、退出码、关键输出（失败贴最后 20 行）；命令通过≠验收通过，还要逐条对 AC。
+
+### 3.1 通用测试原则与补齐顺序（跨栈）
+
+顺序固定，前一层红着就不要往下跑：静态检查 → 单测 → 集成 → e2e。先跑仓库**已有**的最快验证命令，再决定是否补用例；
+UI 任务先按 §2.1 定档，L0/L1 不做「补用例」这一步，只跑构建与静态检查。
+
+补用例按金字塔：
+
+- **单元**：纯函数、边界、错误分支，覆盖新增逻辑的每个分支；
+- **集成**：跨模块契约、真实依赖的最小组合（真实数据库 / 文件系统优先于 mock）；
+- **端到端**：只覆盖关键用户路径，不追求数量。
+
+新增行为至少一个正例 + 一个失败 / 边界例；修 bug 先有能复现的用例。
+
+通用测试原则：
+
+- 测试必须可重复：不依赖当前时间、网络、随机数、执行顺序；
+- 一个用例只断言一个行为，失败信息能直接指向原因；
+- 断言行为而不是实现（不断言私有函数调用次数）；
+- 测试数据就地构造，跨用例共享状态是 flaky 的主因；
+- 跑不过就修，禁止注释掉、跳过或放宽断言来变绿。
+
+**未识别栈的兜底**（子 agent 回报 `STACK=unknown SKILL=none` 时按此顺序处理，并把结论写进交付说明）：
+
+1. 找仓库自述文件（`README*`、`Makefile`、`package.json` 的 `scripts`）里的验证命令；
+2. 找 CI 配置（`.github/workflows/*.yml`、`.gitlab-ci.yml`）里实际执行的命令，**以 CI 为准**；
+3. 两者都没有 → 只做「改动可运行」的最小验证（构建 + 手工调用），并在报告中标注「无自动化测试基线」，
+   不要凭空编造测试命令。
 
 命令记录格式（交付时原样贴）：
 
@@ -212,7 +240,7 @@ $ pnpm build → exit 0
 
 - [ ] 报告六段齐全（结论 / 范围 / 齐备性 / 分级问题 / 已检查 / 残余风险）
 - [ ] 问题条条带 `文件:行`，结论词在 `blocked/comment/ok` 之内
-- [ ] 齐备性段写明了 `STACK=… REF=… DETECT=…` 与任务 PR 链接 + commit
+- [ ] 齐备性段写明了 `STACK=… SKILL=… DETECT=…` 与任务 PR 链接 + commit
 - [ ] 每条 AC 都能在产物里找到对应位置
 - [ ] reviewer 给的是评审结论，不是 PASS / FAIL（是 → 说明它越界了，打回）
 - [ ] 已决定：进 Tester / 打回 Developer / 升级；报告里存在任一 major 时必须是打回 Developer

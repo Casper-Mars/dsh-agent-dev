@@ -58,7 +58,7 @@ esac
 |------|------|
 | `GIT_WRITE_OK` | 按下面的规范立项、建任务 worktree、提交、开 PR |
 | `GIT_WRITE_BLOCKED` | 不要反复重试，也不要尝试提权。二选一：<br>A. 让 Leader 以**包含主仓库与 worktree 的父目录**作为 dsh 的 cwd 重新启动（推荐，`workspaceRoot` 随 cwd 扩大）；<br>B. 受信任仓库下用 `DSH_PERMISSION_MODE=danger-full-access` 启动 dsh，并在交付里声明该风险。 |
-| 两者都不可行 | 切换「工作区交付」：不建 worktree、不 commit，交付 `git status --short` + `git diff` + 建议 commit message；Tester 按 `dev-role-tester` 的「工作区交付」路径验收。 |
+| 两者都不可行 | 切换「工作区交付」：不建 worktree、不 commit，交付 `git status --short` + `git diff` + 建议 commit message；Tester 按自己的人设里「交付形态与验收位置」那条验收。 |
 
 > 禁止在 `GIT_WRITE_BLOCKED` 下假装已建分支/已提交；也禁止把 `git switch -c` 失败后的重试当成进展。
 > 预检只做一次，结果写进项目卡片第 5 项与首个任务卡第 10 项。

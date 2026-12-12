@@ -16,9 +16,13 @@ import { describe, expect, it } from 'vitest'
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
 
-/** 承载「评审结论 → 下一步」判据的正文；任一处漏改都会造成一处阻断、一处放行。 */
+/**
+ * 承载「评审结论 → 下一步」判据的正文；任一处漏改都会造成一处阻断、一处放行。
+ *
+ * 两层模型下 Reviewer 的细则住 persona（`cordis.patch.yml` 的 preset prefix），
+ * 不再有 `dev-role-reviewer` 这份 Skill。
+ */
 const GATE_FILES = [
-  'skills/dev-role-reviewer/SKILL.md',
   'skills/dev-quality-gate/SKILL.md',
   'skills/dev-dispatch-contract/SKILL.md',
   'src/persona/LEADER.md',
@@ -27,7 +31,7 @@ const GATE_FILES = [
 
 /** 三处主口径：判据整句写在一行里，必须同时点名 major 与打回。 */
 const PRIMARY_GATE_FILES = [
-  'skills/dev-role-reviewer/SKILL.md',
+  'cordis.patch.yml',
   'skills/dev-quality-gate/SKILL.md',
   'src/persona/LEADER.md',
 ] as const
@@ -52,7 +56,7 @@ describe('评审门禁：major 与 blocked 同权打回', () => {
   it('模型可见正文里不再出现「major 不阻断」这类旧口径', () => {
     const targets = [...markdownFilesUnder('skills'), ...markdownFilesUnder('src'), 'cordis.patch.yml']
     // 防空转：确认扫描面真的覆盖到了技能正文与人设。
-    expect(targets).toContain('skills/dev-role-reviewer/SKILL.md')
+    expect(targets).toContain('skills/dev-quality-gate/SKILL.md')
     expect(targets).toContain('src/persona/LEADER.md')
 
     const hits = targets.filter((rel) => STALE_RULE.test(normalize(readBody(rel))))

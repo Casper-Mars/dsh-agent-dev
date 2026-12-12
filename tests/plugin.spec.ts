@@ -45,7 +45,7 @@ import { apply as applyLeaderAssets } from '../src/assets-leader'
 import { apply as applyDeveloperAssets } from '../src/assets-developer'
 import { apply as applyTesterAssets } from '../src/assets-tester'
 import { apply as applyReviewerAssets } from '../src/assets-reviewer'
-import { DEVELOPER_SKILLS, LEADER_SKILLS, REVIEWER_SKILLS, TESTER_SKILLS } from '../src/assets'
+import { DEVELOPER_SKILLS, LEADER_SKILLS, REVIEWER_SKILLS, STACK_SKILLS, TESTER_SKILLS } from '../src/assets'
 import { DEV_DOMAIN } from '../src/domain'
 import { LEADER_PERSONA } from '../src/persona'
 
@@ -286,10 +286,28 @@ describe('领域 Skill 注册（按 preset 分发）', () => {
     }
   })
 
-  it('Reviewer 拿 dev-code-review（引用式共用），不拿 dev-quality-gate / dev-test-strategy', () => {
+  it('Reviewer 拿 dev-code-review（引用式共用）与六个栈 skill，不拿 dev-quality-gate / dev-ui-verify', () => {
     expect(REVIEWER_SKILLS).toContain('dev-code-review')
     expect(REVIEWER_SKILLS).not.toContain('dev-quality-gate')
-    expect(REVIEWER_SKILLS).not.toContain('dev-test-strategy')
+    expect(REVIEWER_SKILLS).not.toContain('dev-ui-verify')
+    // 栈 skill 拿全：每个栈的「评审要点」节就住在栈 skill 里。
+    for (const stack of STACK_SKILLS) expect(REVIEWER_SKILLS).toContain(stack)
+  })
+
+  it('角色不再有自己的 skill：三份清单都不含 dev-role-* / 两份策略 skill', () => {
+    const removed = ['dev-role-developer', 'dev-role-tester', 'dev-role-reviewer', 'dev-test-strategy', 'dev-review-strategy']
+    for (const names of [LEADER_SKILLS, DEVELOPER_SKILLS, TESTER_SKILLS, REVIEWER_SKILLS]) {
+      for (const name of removed) expect(names as readonly string[]).not.toContain(name)
+    }
+  })
+
+  it('Leader 不挂栈 skill（判栈由子 agent 自己做），子 agent 三份清单都挂了六栈', () => {
+    for (const stack of STACK_SKILLS) {
+      expect(LEADER_SKILLS as readonly string[]).not.toContain(stack)
+      for (const names of [DEVELOPER_SKILLS, TESTER_SKILLS, REVIEWER_SKILLS]) {
+        expect(names as readonly string[]).toContain(stack)
+      }
+    }
   })
 
   it('注册参数全部合规（runtime / directory / 正文不含 frontmatter）', () => {

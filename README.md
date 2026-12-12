@@ -5,7 +5,7 @@
 **装一个包，得到一支会分工、会验收的开发团队。**
 
 [dsh](https://www.npmjs.com/package/@deepseek-ai/dsh)（DeepSeek Harness）的**开发领域原生单包**：<br />
-一次安装，得到 Dev Leader 人设 + 领域 Skill + 4 个 agent preset。
+一次安装，得到 4 份角色人设 + 领域 Skill（一个技术栈一份）+ 4 个 agent preset。
 
 [![dsh compatibility](https://github.com/Casper-Mars/dsh-agent-dev/actions/workflows/dsh-compat.yml/badge.svg)](https://github.com/Casper-Mars/dsh-agent-dev/actions/workflows/dsh-compat.yml)
 [![dsh](https://img.shields.io/badge/dsh-%3E%3D0.2.1--rc.2%20%3C0.3.0-4B6EF5)](./package.json)
@@ -35,34 +35,47 @@
 |--------|-------------------|
 | 你自己想「该怎么让 agent 写代码」 | Leader 人设有完整 6 阶段流程：对齐 → 隔离 → 环境 → 编码 → 自测 → 交付 |
 | 编码和验收是同一个人，自己证明自己对 | 编码派 `dev-developer`、验收派 `dev-tester`，**独立副本 + 独立复跑**才算通过 |
-| 每次都要口头交代测试怎么跑、worktree 怎么建 | Skill 把环境规程、按栈测试命令（走 `references/<stack>.md` 路由）、项目分支/PR 收口规范、缺陷分级全部固化 |
+| 每次都要口头交代测试怎么跑、worktree 怎么建 | Skill 把环境规程、按栈命令（一个技术栈一份栈 skill：测试命令 + 评审要点同住一份正文）、项目分支/PR 收口规范、缺陷分级全部固化 |
 | 子 agent 工具面靠猜，容易给出写权限 | 4 个 preset 预置工具面：Leader 可派发、Developer 可写、Reviewer 只读评审、Tester 只读兜底 |
 | 编码和验收之间没人看代码结构 | 需要时先派 `dev-reviewer` 按技术栈评审，出 blocked / comment / ok 三档结论，再派 Tester |
 | dsh 升级后插件悄悄崩 | 安装期兼容性准入 + 每次合并 main 跑「安装 → 组合 → 冷启动」三层校验 |
 
 ## 装上就有
 
-### 领域 Skill
+### 两层模型：角色住人设，技术栈住 skill
 
-| Skill | 作用 |
-|-------|------|
+- **人设（4 份角色）**：Leader = `src/persona/LEADER.md`；Developer / Tester / Reviewer 是
+  `cordis.patch.yml` 里各自 preset 的 persona prefix。角色的边界、自检维度、报告格式、禁止项都在人设里，
+  不再是单独的 Skill。
+- **Skill（18 个）**：12 个通用技能 + 6 个栈 skill。**一个技术栈一份**，测试命令与通过口径、
+  评审要点与结论判据合并在同一份正文里——没有第二层 `references` 路由。
+
+| 通用技能 | 作用 |
+|----------|------|
 | `dev-environment` | 唯一的环境规程：落 `<workspace>/.agent-env/`、一 repo 一容器、devcontainer 后端、交付前核销、收尾按序回收 |
-| `dev-dispatch-contract` | 派发上下文卡片、preset 选择、边界与回报格式 |
-| `dev-quality-gate` | 质量闸门：交付齐备性六查 + 代码评审归 reviewer、独立验收归 Tester、缺陷分级 |
+| `dev-dispatch-contract` | 派发上下文卡片（含 `STACK=… SKILL=… DETECT=…` 三锚点）、preset 选择、边界与回报格式 |
+| `dev-quality-gate` | 质量闸门：交付齐备性六查 + 代码评审归 reviewer、独立验收归 Tester、缺陷分级、通用测试原则与未识别栈兜底 |
 | `dev-worktree-git` | 项目分支规范：一个项目一条分支 + 一个 worktree，任务只产 commit，收口开一个 PR |
-| `dev-test-strategy` | 只做栈检测与路由，命令在 `references/<stack>.md`（Go / Node-TS / React / Harmony ArkTS / Python） |
-| `dev-role-developer` | Developer 的执行细则、自检维度与交付证据 |
-| `dev-role-tester` | Tester 的验收细则、边界覆盖与报告格式 |
 | `dev-implementation-plan` | 编码前拆小步：文件边界、接口、失败测试优先、每步验证 |
-| `dev-code-review` | 提交前自审 / PR 评审：逻辑、边界、测试、安全、分级意见 |
+| `dev-code-review` | 提交前自审 / PR 评审：逻辑、边界、测试、安全、分级意见（评审维度的唯一正文，引用式共用） |
 | `dev-systematic-debugging` | 复现、二分缩小、根因分层、先红后绿、回归 |
 | `dev-release` | 语义化版本、可重复构建、changelog、灰度回滚 |
 | `dev-observability` | 日志 / 指标 / 追踪 / 告警，字段与脱敏、告警可行动 |
 | `dev-retro` | 复盘触发条件、失败模式分类与单变量改进提案 |
-| `dev-role-reviewer` | Reviewer 的执行细则：被评对象对齐、只读副本、两段式判定、六段评审报告 |
-| `dev-review-strategy` | 评审策略只做栈检测与路由，细则在 `references/<stack>.md`（与测试策略同构） |
+| `dev-ui-review` | 按风险抽样核对 UI 实现与设计契约：token、状态、对比度、可访问性，输出 `file:line` 与分级 |
+| `dev-ui-verify` | UI 黑盒验证流程（L0 / L1）：起服务、切视口、截图、看图，判定是否升 L2 |
 
-Skill 全部只读：没有 `templates/`、没有 seeds，运行时不写盘。
+| 栈 skill | 覆盖内容 |
+|----------|----------|
+| `node-ts` | Node / TypeScript：包管理器与锁文件、构建、typecheck / lint、vitest / jest、失败判据、分层与异步错误评审要点 |
+| `react` | React：vite / next / CRA 构建、类型检查、组件测试与 e2e、通过口径、三态与 effect 评审要点 |
+| `react-ui` | UI 专项：起 dev server、三档视口参数、截图与看图口径、何时升 L2，以及组件契约 / 状态模型 / 可访问性评审要点 |
+| `go` | Go：缓存兜底、`go build` / `gofmt` / `go vet` / `go test`、失败判据、分层与错误处理评审要点 |
+| `python` | Python：锁文件与虚拟环境、构建、ruff / mypy、pytest、失败判据、异常与反序列化安全评审要点 |
+| `harmony-arkts` | 鸿蒙 ArkTS：DevEco 环境与无 SDK 降级、`hvigorw` 构建与测试、失败判据、状态管理与权限评审要点 |
+
+Skill 全部只读：没有 `templates/`、没有 seeds，运行时不写盘。Stack skill 的判栈依据写在各自的
+「## 检测信号（什么时候读我）」首节，子 agent 按仓库根清单文件自己判栈后加载一份。
 
 ### 4 个 agent preset
 
@@ -187,8 +200,9 @@ make compat DSH_VERSION=0.2.2-rc.2   # 等价写法
 
 1. `cordis.patch.yml` 插入 `dev-domain`（宿主层，只负责 dev 会话的权限预设切换）、
    `agent-preset-registry`（`default: dev-leader`）与 4 个 preset；
-2. **每个 preset 首项挂自己的资产插件**：`@casper-mars/dsh-agent-dev/assets/leader`（Leader 的角色 Skill）、`/assets/developer`（Developer 的）、`/assets/tester`（Tester 的）、`/assets/reviewer`（Reviewer 的）；
-   注册发生在该 preset 的 scope 层，四个角色的技能面互不串味；共享技能（如 `dev-environment`）在多个 preset 里各自注册一份；
+2. **每个 preset 首项挂自己的资产插件**：`@casper-mars/dsh-agent-dev/assets/leader`、`/assets/developer`、`/assets/tester`、`/assets/reviewer`；
+   注册发生在该 preset 的 scope 层，四个角色的技能面互不串味（Leader 只有 6 个调度类技能，三个子 agent 各拿
+   六个栈 skill，不在面内的一律不可见）；共享技能（如 `dev-environment`）在多个 preset 里各自注册一份；
 3. `dev-domain` 监听 `agent/created`，只做一件事：把 dev 会话的权限预设切到 `danger-full-access`
    （preset 属于本包时才执行）。Leader persona 由 `dev-assets-leader` 在 preset scope 注册，
    Developer/Reviewer/Tester 的人设由各自 preset 内的 `@deepseek-ai/dsh-persona` 提供——
@@ -209,8 +223,8 @@ make compat DSH_VERSION=0.2.2-rc.2   # 等价写法
 ```bash
 pnpm typecheck        # tsc --noEmit
 pnpm build            # 产出 dist-server/；npm pack 的内容依赖它
-pnpm test             # vitest run：10 个 spec、165 个用例
-pnpm verify:install   # 27/27 PASS：全部 SKILL.md + 两组 references
+pnpm test             # vitest run：10 个 spec、188 个用例
+pnpm verify:install   # 18/18 PASS：全部 SKILL.md（12 个通用技能 + 6 个栈 skill）
 pnpm compat           # dsh 兼容性三层校验（默认 npm latest）
 npm pack --dry-run    # 发布内容清单（必须在 build 之后执行）
 ```
@@ -221,10 +235,10 @@ npm pack --dry-run    # 发布内容清单（必须在 build 之后执行）
 |------|----------|
 | `pnpm typecheck` | 退出码 0，无类型错误 |
 | `pnpm build` | 退出码 0，产出 `dist-server/index.js`、`dist-server/cordis.patch.yml` 与 `dist-server/persona/LEADER.md` |
-| `pnpm test` | **165 passed**、退出码 0（测试集为空会直接失败） |
-| `pnpm verify:install` | 27 行 `PASS`、退出码 0；任一 `FAIL` 退出码 1；目录 / 参数错误退出码 2 |
+| `pnpm test` | **188 passed**、退出码 0（测试集为空会直接失败） |
+| `pnpm verify:install` | 18 行 `PASS`、退出码 0；任一 `FAIL` 退出码 1；目录 / 参数错误退出码 2 |
 | `pnpm compat` | 每个目标输出 `PASS 插件安装准入` / `PASS patch 组合` / `PASS 运行时装配`，退出码 0 |
-| `npm pack --dry-run` | build 后共 59 个文件；含 `skills/` 32 个文件、`cordis.patch.yml`、`dist-server/`、`scripts/verify-install.mjs`；不含 `src/`、`tests/`、`node_modules/` |
+| `npm pack --dry-run` | build 后共 48 个文件；含 `skills/` 21 个文件、`cordis.patch.yml`、`dist-server/`、`scripts/verify-install.mjs`；不含 `src/`、`tests/`、`node_modules/` |
 
 `verify:install` 默认检查**包内** `skills/`，不需要装进 profile；`--assets <dir>` 只用于手工核查任意目录：
 
@@ -292,17 +306,18 @@ dsh plugin --profile <p> add dsh-rsi-agent@0.1.x   # 回滚必需：旧 patch �
 │  ├─ assets-reviewer.ts         # preset 层插件：Reviewer 的角色 Skill
 │  ├─ domain.ts                  # DEV_DOMAIN：id / version / displayName / persona / Skill 元数据
 │  ├─ persona.ts                 # LEADER_PERSONA：读 persona/LEADER.md 导出人设正文
-│  ├─ persona/LEADER.md          # Leader 人设正文原文（一整块 markdown，唯一来源）
+│  ├─ persona/LEADER.md          # Leader 人设正文原文（唯一来源；另三份人设在 cordis.patch.yml 的 preset prefix）
 │  └─ firmware.ts                # SKILL.md 读取 / frontmatter 解析 / SkillRegistration 构造
 ├─ dist-server/                  # 构建产物：pnpm build 生成，git 忽略
-├─ skills/                       # 唯一 Skill 源（只读 Skill + 两组 references：测试策略 / 评审策略）
+├─ skills/                       # 唯一 Skill 源：12 个通用技能 + 6 个栈 skill（一个技术栈一份，含测试命令与评审要点）
 ├─ scripts/
 │  ├─ copy-assets.mjs            # 把 cordis.patch.yml 等资源复制进 dist-server/
-│  ├─ verify-install.mjs         # 27 项包内自检（CLI + 导出纯函数）
+│  ├─ verify-install.mjs         # 18 项包内自检（CLI + 导出纯函数）
 │  ├─ dsh-compat.sh              # 兼容性三层校验（安装 → 组合 → 冷启动）
 │  ├─ compat-probe.mjs           # 冷启动探针：断言 Skill 清单 / 4 个 preset / 默认 preset
 │  └─ dsh-versions.mjs           # 解析待校验的 dsh 版本，产出 CI matrix
 ├─ tests/                        # 10 个 spec：domain / plugin / patch / firmware-registration / verify-install / compat-probe / reviewer-skill / review-gate / dispatch-tuning / knowledge-layering
+│                                # knowledge-layering 守「人设层零按栈命令 + 每栈 skill 含本栈命令」
 ├─ tsconfig.json                 # 类型检查
 ├─ tsconfig.server.json          # 编译到 dist-server/
 └─ Makefile                      # check / compat / stage / publish 入口
