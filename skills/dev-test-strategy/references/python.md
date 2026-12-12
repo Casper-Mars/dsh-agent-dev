@@ -135,6 +135,8 @@ def test_sum_two_negative() -> None:
 - `ruff check .` 有输出（E/F 类必须为 0）；
 - `mypy .` 有 error；
 - `pytest` 有 failed / error，或被 `skip` 且无原因；
+- 测试被削弱：`git -C <worktree> diff <base>..<commit> | rg -n "@pytest\.mark\.skip|@pytest\.mark\.skipif|xfail"` 有命中，
+  或 `uv run pytest -q` 的用例数较基线下降且无原因说明；
 - 覆盖率较基线下降且无说明；
 - 测试依赖网络/真实外部服务（不可重复）；
 - `pyproject.toml` / 锁文件在验证过程中被修改。

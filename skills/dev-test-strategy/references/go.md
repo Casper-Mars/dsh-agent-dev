@@ -151,4 +151,5 @@ go build ./... && go vet ./... && go test ./... -race -cover
 - `go vet ./...` 有输出；
 - `gofmt -l .` 列出任何文件；
 - `go test ./...` 有用例 FAIL，或 `-race` 报 `DATA RACE`；
-- 测试被 `t.Skip` 跳过且无 issue/原因说明，或覆盖率较基线下降且无说明。
+- 测试被削弱：`git -C <worktree> diff <base>..<commit> | rg -n "t\.Skip"` 有命中，或
+  `go test ./... -count=1` 的用例数 / 覆盖率较基线下降，且无 issue 或原因说明；
