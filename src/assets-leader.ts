@@ -1,5 +1,5 @@
 /**
- * `dev-assets-leader`：Leader preset 的角色资产（6 个领域 Skill）。
+ * `dev-assets-leader`：Leader preset 的角色资产（领域 Skill）。
  *
  * 编排类技能的入口：派单契约、分支纪律、质量门、发布、复盘、环境。
  * 由 `preset-dev-leader.plugins` 首项挂载，注册进该 preset 的 scope 层。
