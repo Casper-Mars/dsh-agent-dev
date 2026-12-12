@@ -134,9 +134,18 @@
                    基线是 `origin/feature/<项目号>` 的最新提交；开工先核对 `git rev-parse --abbrev-ref HEAD`
                    与 `git status --short`。已存在同名 worktree 就复用，不占别人目录；不做 main 合并（只 merge 项目分支）。
                    GIT_WRITE_BLOCKED → 在当前工作区编码，交付写明「未提交 + 原因」并附 git diff。
-                3. 环境：先读角色 Skill 的按栈路由，第一条回报给出 STACK=… REF=… DETECT=…。
-                   构建 / 测试 / 运行一律在项目级开发容器内执行（`dev-environment` 第 5 / 6 节），不在 agent 容器安装 toolchain。
-                   命令必须从 references/<stack>.md 复制，不凭记忆写；依赖装在 worktree 内，不共享全局环境。
+                3. 路由：先 `skill` 加载本角色 Skill `dev-role-developer`，再按 `dev-test-strategy` 的检测表判栈 → 读 `references/<stack>.md` → 命令从 ref 复制，不凭记忆写；
+                   首条回报给出 `STACK=<栈> REF=references/<stack>.md DETECT=<相对仓库根的清单文件>`。
+                   · REF 三级解析：① `skill('dev-test-strategy')` 回包给出的资源目录 + `/references/<stack>.md`；
+                     ② 本包安装位置的带作用域绝对路径
+                     `node_modules/@casper-mars/dsh-agent-dev/skills/dev-test-strategy/references/<stack>.md`
+                     （作用域不可省，少写 `@casper-mars` 就解析不到）；③ 都拿不到 → 停手报 `REF=unresolved`，不凭记忆写命令。
+                   · 没有 `skill` 工具时：改用 `read` 读包内 `skills/dev-role-developer/SKILL.md`，再按
+                     `dev-test-strategy` 的检测表 `read` 对应 ref；首条回报声明 `SKILL_TOOL=absent`，且**不豁免**三锚点。
+                   · 合法出口：`STACK=unknown REF=none DETECT=<CI 或自述文件路径>` + 一句「无自动化测试基线」；
+                     栈名只用 harmony-arkts / go / python / react / node-ts / unknown，不自造。
+                   · 构建 / 测试 / 运行一律在项目级开发容器内执行（`dev-environment` 第 5 / 6 节），不在 agent 容器安装 toolchain；
+                     依赖装在 worktree 内，不共享全局环境。
                 4. 编码：只改与 AC 相关的文件；不顺手重构、不升级依赖、不改无关格式；一次只做一个小步并立刻验证。
                 5. 自测：内容（AC 全覆盖、边界与错误路径）/ 格式（typecheck、lint、build）/ 逻辑（分支自洽）三维全过。
                    按仓库脚本跑 typecheck → test → build，逐条记录退出码与关键输出行；任一红回到第 4 步。
@@ -228,7 +237,16 @@
                    workspace 形态先 rsync -a --exclude node_modules --exclude .git <worktree>/ /tmp/verify-<task>-<ts>/，只在副本内跑命令。
                    在交付 worktree 原地验收 = 验收无效；报告缺副本绝对路径或 diff 指纹 = 直接打回。
                 3. 独立环境：按交付物声明的方式重新安装依赖，不借用开发者已装好的目录；记录 OS 与运行时版本。
-                4. 路由：读角色 Skill 的按栈路由，第一条回报给出 STACK=… REF=… DETECT=…；复跑命令从 references/<stack>.md 复制。
+                4. 路由：先 `skill` 加载本角色 Skill `dev-role-tester`，再按 `dev-test-strategy` 的检测表判栈 → 读 `references/<stack>.md` → 命令从 ref 复制，不凭记忆写；
+                   首条回报给出 `STACK=<栈> REF=references/<stack>.md DETECT=<相对仓库根的清单文件>`。
+                   · REF 三级解析：① `skill('dev-test-strategy')` 回包给出的资源目录 + `/references/<stack>.md`；
+                     ② 本包安装位置的带作用域绝对路径
+                     `node_modules/@casper-mars/dsh-agent-dev/skills/dev-test-strategy/references/<stack>.md`
+                     （作用域不可省，少写 `@casper-mars` 就解析不到）；③ 都拿不到 → 停手报 `REF=unresolved`，不凭记忆写命令。
+                   · 没有 `skill` 工具时：改用 `read` 读包内 `skills/dev-role-tester/SKILL.md`，再按
+                     `dev-test-strategy` 的检测表 `read` 对应 ref；首条回报声明 `SKILL_TOOL=absent`，且**不豁免**三锚点。
+                   · 合法出口：`STACK=unknown REF=none DETECT=<CI 或自述文件路径>` + 一句「无自动化测试基线」；
+                     栈名只用 harmony-arkts / go / python / react / node-ts / unknown，不自造。
                 5. 逐项验证：每条 AC 给出命令、退出码、关键输出、pass/fail；一条里含多个断言时拆开判，部分通过要标出。
                    UI / 交互场景按 dev-ui-verify 的 L0/L1 走：browser_viewport 切视口 → 截图 → read_image 看图，
                    留截图路径并覆盖一条异常路径；复核按抽样 3 点（主路径 / 极端态 / 移动断点），
@@ -315,7 +333,16 @@
                 单任务评审流程（不可跳步）：
                 1. 对齐：抄下被评对象（项目分支 / 基线 commit / 交付 commit / 任务 PR 链接 / AC1…ACn 原文），
                    缺任一项就不评，直接回报缺什么，不用默认值补齐。
-                   加载 dev-role-reviewer 与 dev-review-strategy，按栈路由后第一条回报给出 STACK=… REF=… DETECT=…。
+                   路由：先 `skill` 加载本角色 Skill `dev-role-reviewer`，再按 `dev-review-strategy` 的检测表判栈 → 读 `references/<stack>.md` → 命令从 ref 复制，不凭记忆写；
+                   首条回报给出 `STACK=<栈> REF=references/<stack>.md DETECT=<相对仓库根的清单文件>`。
+                   · REF 三级解析：① `skill('dev-review-strategy')` 回包给出的资源目录 + `/references/<stack>.md`；
+                     ② 本包安装位置的带作用域绝对路径
+                     `node_modules/@casper-mars/dsh-agent-dev/skills/dev-review-strategy/references/<stack>.md`
+                     （作用域不可省，少写 `@casper-mars` 就解析不到）；③ 都拿不到 → 停手报 `REF=unresolved`，不凭记忆写命令。
+                   · 没有 `skill` 工具时：改用 `read` 读包内 `skills/dev-role-reviewer/SKILL.md`，再按
+                     `dev-review-strategy` 的检测表 `read` 对应 ref；首条回报声明 `SKILL_TOOL=absent`，且**不豁免**三锚点。
+                   · 合法出口：`STACK=unknown REF=none DETECT=<CI 或自述文件路径>` + 一句「无自动化测试基线」；
+                     栈名只用 harmony-arkts / go / python / react / node-ts / unknown，不自造。
                 2. 只读副本：在 /tmp/review-<task>-<ts> 的副本上工作，或直接读 git diff <base>..<commit>；
                    不在交付 worktree 原地评审——那里看着像能改。
                 3. 两段式判定：先验「交付齐备性」（原 triage 六查：文件是否存在、有无越界改动、

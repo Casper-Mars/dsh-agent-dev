@@ -148,5 +148,7 @@ export default function sumTest() {
 
 - `ohpm install` 非 0，或 `oh-package-lock.json5` 被改写；`./hvigorw assembleHap` 非 0，或产物 HAP 不存在；
 - `./hvigorw test` 有用例失败；
+- 测试被削弱：`git -C <worktree> diff <base>..<commit> | rg -n "\.skip|\.only|xit\("` 有命中，
+  且 diff 里没有原因说明——`./hvigorw test` 跳过的用例单列缺陷；
 - 应用安装/启动崩溃（`hdc shell hilog` 出现 FATAL / JS Crash）；
 - 关键交互无响应、状态不刷新，或 **无 SDK 导致的未验证被记为 pass**。

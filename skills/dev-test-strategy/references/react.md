@@ -133,6 +133,8 @@ it('有名字时显示名字，空名字时回退', () => {
 - `pnpm build` 非 0，或产物目录为空；
 - `tsc --noEmit` 有 `error TS`；
 - 组件测试失败，或测试数量较基线下降；
+- 测试被削弱：`git -C <worktree> diff <base>..<commit> | rg -n "\.skip|\.only|xit\("` 有命中，
+  且 diff 里没有原因说明——`pnpm exec vitest run` / `pnpm exec playwright test` 跳过的用例单列缺陷；
 - e2e 关键路径失败（登录、下单、提交表单）；
 - 控制台出现未捕获异常 / React error boundary 触发；
 - 交互后无用户可见反馈（按钮点了没反应、错误无提示）。
