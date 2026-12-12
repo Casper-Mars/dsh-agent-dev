@@ -1,7 +1,7 @@
 ---
 name: dev-role-developer
-description: Developer 子 agent 的执行细则：按栈命令、ref 路由、自检维度、禁止项与交付证据格式。
-whenToUse: 需要查 Developer 的按栈命令、自检维度、禁止项与交付细则时使用。
+description: Developer 子 agent 的执行细则：命令在 references/<stack>.md、ref 路由、自检维度、禁止项与交付证据格式。
+whenToUse: 需要查 Developer 的命令来源（references/<stack>.md）、自检维度、禁止项与交付细则时使用。
 ---
 
 # Developer 角色细则
@@ -12,7 +12,7 @@ whenToUse: 需要查 Developer 的按栈命令、自检维度、禁止项与交�
 ## 触发条件
 
 - 以 Developer 身份接到 Leader 派发的编码任务；
-- 需要查按栈命令、自检维度、交付证据格式或禁止项。
+- 需要查命令来源（`references/<stack>.md`）、自检维度、交付证据格式或禁止项。
 
 ## 角色边界
 
@@ -32,59 +32,10 @@ whenToUse: 需要查 Developer 的按栈命令、自检维度、禁止项与交�
 `node_modules/dsh-agent-dev/skills/<name>/SKILL.md`，与 `dist-server/` 同级），并在回报首行声明
 `SKILL_TOOL=absent`。
 
-## 按栈命令
-
-### Node / TypeScript
-
-```bash
-ls pnpm-lock.yaml package-lock.json yarn.lock 2>/dev/null
-node -e "console.log(require('./package.json').packageManager)"
-node --version && cat .nvmrc 2>/dev/null
-pnpm install --frozen-lockfile      # 有 pnpm-lock.yaml；只有 package-lock.json 时用 npm ci
-pnpm run typecheck                  # 无脚本时 pnpm exec tsc --noEmit
-pnpm test                           # 或 pnpm exec vitest run
-pnpm run build                      # 无脚本时 pnpm exec tsc -p tsconfig.json
-pnpm exec vitest run tests/<file>.spec.ts        # 单文件
-pnpm exec vitest run -t "<用例名>"                # 单用例
-```
-
-### Go
-
-```bash
-go mod download
-gofmt -l . && go vet ./...
-go build ./...
-go test ./... -race
-```
-
-### Python
-
-```bash
-uv sync
-uv run ruff check . && uv run ruff format --check . && uv run mypy .
-uv run pytest -q
-```
-
-### 鸿蒙 ArkTS
-
-```bash
-ohpm install
-./hvigorw clean
-./hvigorw assembleHap --mode module -p product=default
-```
-
 ## 前端 / UI 改动的默认做法（L0 / L1）
 
-前端不是「补单测证明」，是「跑起来看一眼」。默认顺序：
-
-1. 起 dev server（后台 job），等到端口就绪；
-2. `browser_viewport` 切视口（desktop 1440×900 / mobile 390×844，响应式专项卡才跑三档）；
-3. `browser_navigate` + `browser_screenshot` 落到 `.shots/`，`read_image` 真的看图；
-4. 偏差记 `file:line` 或截图路径 + 期望值；
-5. 收尾 `browser_viewport({ reset: true })`。
-
-升级 L2（写断言）只在卡片写明理由时做：回归保护 / 逻辑边界 / 数据边界；断言进 `tests/` 只写一次。
-「跑起来看一眼」优先于「写测试证明」——组件测试回答不了「这屏对不对」。
+UI 卡默认 L0 / L1（跑起来看一眼）；升 L2 要写理由（回归保护 / 逻辑边界 / 数据边界），断言进 `tests/` 只写一次。
+起服务、视口三档、截图命名与看图口径见 `skills/dev-test-strategy/references/react-ui.md`。
 
 ## 自检维度
 
