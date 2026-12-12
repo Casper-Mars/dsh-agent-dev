@@ -201,8 +201,9 @@ make compat DSH_VERSION=0.2.2-rc.2   # 等价写法
 1. `cordis.patch.yml` 插入 `dev-domain`（宿主层，只负责 dev 会话的权限预设切换）、
    `agent-preset-registry`（`default: dev-leader`）与 4 个 preset；
 2. **每个 preset 首项挂自己的资产插件**：`@casper-mars/dsh-agent-dev/assets/leader`、`/assets/developer`、`/assets/tester`、`/assets/reviewer`；
-   注册发生在该 preset 的 scope 层，四个角色的技能面互不串味（Leader 只有 6 个调度类技能，三个子 agent 各拿
-   六个栈 skill，不在面内的一律不可见）；共享技能（如 `dev-environment`）在多个 preset 里各自注册一份；
+   注册发生在该 preset 的 scope 层，四个角色的技能面互不串味（Leader 只有 6 个调度类技能、不挂栈 skill；三个子 agent
+   各拿六个栈 skill，Developer 另拿 `dev-quality-gate`——通用测试原则住在那份正文里，不在面内的一律不可见）；
+   共享技能（如 `dev-environment`）在多个 preset 里各自注册一份；
 3. `dev-domain` 监听 `agent/created`，只做一件事：把 dev 会话的权限预设切到 `danger-full-access`
    （preset 属于本包时才执行）。Leader persona 由 `dev-assets-leader` 在 preset scope 注册，
    Developer/Reviewer/Tester 的人设由各自 preset 内的 `@deepseek-ai/dsh-persona` 提供——
@@ -223,7 +224,7 @@ make compat DSH_VERSION=0.2.2-rc.2   # 等价写法
 ```bash
 pnpm typecheck        # tsc --noEmit
 pnpm build            # 产出 dist-server/；npm pack 的内容依赖它
-pnpm test             # vitest run：10 个 spec、188 个用例
+pnpm test             # vitest run：10 个 spec、190 个用例
 pnpm verify:install   # 18/18 PASS：全部 SKILL.md（12 个通用技能 + 6 个栈 skill）
 pnpm compat           # dsh 兼容性三层校验（默认 npm latest）
 npm pack --dry-run    # 发布内容清单（必须在 build 之后执行）
@@ -235,7 +236,7 @@ npm pack --dry-run    # 发布内容清单（必须在 build 之后执行）
 |------|----------|
 | `pnpm typecheck` | 退出码 0，无类型错误 |
 | `pnpm build` | 退出码 0，产出 `dist-server/index.js`、`dist-server/cordis.patch.yml` 与 `dist-server/persona/LEADER.md` |
-| `pnpm test` | **188 passed**、退出码 0（测试集为空会直接失败） |
+| `pnpm test` | **190 passed**、退出码 0（测试集为空会直接失败） |
 | `pnpm verify:install` | 18 行 `PASS`、退出码 0；任一 `FAIL` 退出码 1；目录 / 参数错误退出码 2 |
 | `pnpm compat` | 每个目标输出 `PASS 插件安装准入` / `PASS patch 组合` / `PASS 运行时装配`，退出码 0 |
 | `npm pack --dry-run` | build 后共 48 个文件；含 `skills/` 21 个文件、`cordis.patch.yml`、`dist-server/`、`scripts/verify-install.mjs`；不含 `src/`、`tests/`、`node_modules/` |
@@ -299,11 +300,11 @@ dsh plugin --profile <p> add dsh-rsi-agent@0.1.x   # 回滚必需：旧 patch �
 ├─ src/
 │  ├─ index.ts                   # 包入口：re-export 插件三要素与领域数据
 │  ├─ plugin.ts                  # 宿主层插件：只做 dev 会话权限预设切换（persona 在 preset 层）
-│  ├─ assets.ts                  # 资产共享实现：按名字取 Skill 的工厂 + 三份技能清单
-│  ├─ assets-leader.ts           # preset 层插件：Leader 的角色 Skill
-│  ├─ assets-developer.ts        # preset 层插件：Developer 的角色 Skill
-│  ├─ assets-tester.ts           # preset 层插件：Tester 的角色 Skill
-│  ├─ assets-reviewer.ts         # preset 层插件：Reviewer 的角色 Skill
+│  ├─ assets.ts                  # 资产共享实现：按名字取 Skill 的工厂 + 四份技能清单 + STACK_SKILLS（六个栈 skill）
+│  ├─ assets-leader.ts           # preset 层插件：Leader 的调度类技能（不挂栈 skill）
+│  ├─ assets-developer.ts        # preset 层插件：Developer 的技能面（含质量门与六个栈 skill）
+│  ├─ assets-tester.ts           # preset 层插件：Tester 的技能面（含质量门与六个栈 skill）
+│  ├─ assets-reviewer.ts         # preset 层插件：Reviewer 的技能面（含六个栈 skill）
 │  ├─ domain.ts                  # DEV_DOMAIN：id / version / displayName / persona / Skill 元数据
 │  ├─ persona.ts                 # LEADER_PERSONA：读 persona/LEADER.md 导出人设正文
 │  ├─ persona/LEADER.md          # Leader 人设正文原文（唯一来源；另三份人设在 cordis.patch.yml 的 preset prefix）

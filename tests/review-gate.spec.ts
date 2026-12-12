@@ -13,6 +13,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { parse } from 'yaml'
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
 
@@ -29,12 +30,39 @@ const GATE_FILES = [
   'cordis.patch.yml',
 ] as const
 
-/** 三处主口径：判据整句写在一行里，必须同时点名 major 与打回。 */
+/**
+ * 三处主口径：判据整句写在一行里，必须同时点名 major 与打回。
+ *
+ * `cordis.patch.yml` 不在这张表里——它一个文件装四段人设，「整文件命中」会把
+ * Developer / Tester 段也算成通过。它的主口径由下面的**按段断言**单独核。
+ */
 const PRIMARY_GATE_FILES = [
-  'cordis.patch.yml',
   'skills/dev-quality-gate/SKILL.md',
   'src/persona/LEADER.md',
 ] as const
+
+/** 递归收集 YAML 里所有 `prefix` 文本。 */
+function collectPrefixes(node: unknown, out: string[] = []): string[] {
+  if (Array.isArray(node)) {
+    for (const item of node) collectPrefixes(item, out)
+    return out
+  }
+  if (node !== null && typeof node === 'object') {
+    for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
+      if (key === 'prefix' && typeof value === 'string') out.push(value)
+      else collectPrefixes(value, out)
+    }
+  }
+  return out
+}
+
+/** Reviewer 的人设段：评审结论 → 下一步的判据在这一段里。 */
+function reviewerPrefix(): string {
+  const hits = collectPrefixes(parse(readFileSync(path.join(REPO_ROOT, 'cordis.patch.yml'), 'utf8')) as unknown)
+    .filter((prefix) => prefix.includes('你是 Reviewer 子 agent'))
+  expect(hits, 'cordis.patch.yml 里找不到 Reviewer 的 persona prefix').toHaveLength(1)
+  return hits[0] as string
+}
 
 /** 旧口径：写作「major 不阻断，…交回 Developer」时就是放行通道。 */
 const STALE_RULE = /major\s*不阻断/
@@ -67,6 +95,29 @@ describe('评审门禁：major 与 blocked 同权打回', () => {
     const body = normalize(readBody(rel))
     expect(body).toContain('blocked')
     expect(body).toContain('存在任一 major')
+  })
+
+  it('cordis.patch.yml 的 Reviewer 段内就写了「存在任一 major」与打回 Developer（按段，不放宽到整文件）', () => {
+    const reviewers = reviewerPrefix()
+    const body = normalize(reviewers)
+    // 防空转：先证明拿到的确实是 Reviewer 段，而不是别的段。
+    expect(body).toContain('你是 Reviewer 子 agent')
+
+    expect(body).toContain('blocked')
+    expect(body).toContain('存在任一 major')
+    const lines = body.split('\n').filter((line) => line.includes('存在任一 major'))
+    expect(lines, 'Reviewer 段有「存在任一 major」但整段没写打回').not.toEqual([])
+    expect(lines.filter((line) => line.includes('打回 Developer'))).not.toEqual([])
+  })
+
+  it('Reviewer 段之外的人设段不承担这条判据（防止把整文件当通过依据）', () => {
+    const others = collectPrefixes(parse(readFileSync(path.join(REPO_ROOT, 'cordis.patch.yml'), 'utf8')) as unknown)
+      .filter((prefix) => !prefix.includes('你是 Reviewer 子 agent'))
+    expect(others.length).toBeGreaterThan(0)
+    // Developer / Tester 段不该出现打回判据正文：它只属于评审结论。
+    for (const prefix of others) {
+      expect(normalize(prefix)).not.toContain('存在任一 major')
+    }
   })
 
   it.each([...PRIMARY_GATE_FILES])('%s 的判据句同时点名 major 与打回 Developer', (rel) => {

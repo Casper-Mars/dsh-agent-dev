@@ -187,17 +187,6 @@ go build ./... && go vet ./... && go test ./... -race -cover
 - 全局变量与 `init()` 副作用是否新增；
 - 导出的符号是否有注释，注释是否说明"为什么"。
 
-### 常见坑
-
-1. `for range` 里取地址（Go 1.22 之前会共享变量）；
-2. 用 `time.Now()` 直接参与可测逻辑，导致测试不可重复；
-3. `sync.Mutex` 值拷贝（接收者写成值类型）；
-4. 错误分支先 `log.Fatal` 再返回；
-5. defer 在循环里累积，直到函数返回才释放；
-6. `go test` 命中缓存：输出里出现 `(cached)` 说明没真跑，门禁加 `-count=1`；
-7. `-race` 在 cgo 关闭时不可用：需 `CGO_ENABLED=1` 且有 C 工具链，精简容器里常失败——失败时记录原因并降级为 `go test ./...`；
-8. 包级 `init()` 读环境变量：单测并行时互相污染，测试内用 `t.Setenv`。
-
 ### 结论判据
 
 | 级别 | 判据 |
@@ -207,3 +196,17 @@ go build ./... && go vet ./... && go test ./... -race -cover
 | minor | 命名、注释、重复实现可读性；不影响行为的过度抽象；日志字段不统一 |
 
 评审维度与原则的唯一正文是 Skill `dev-code-review`，本文件只补本栈特有的关注点，不复述其门禁表。
+
+## 常见坑
+
+1. `go test` 命中缓存：输出里出现 `(cached)` 说明没真跑，门禁加 `-count=1`；
+2. `-race` 在 cgo 关闭时不可用：需 `CGO_ENABLED=1` 且有 C 工具链，精简容器里常失败——失败时记录原因并降级为 `go test ./...`；
+3. 包级 `init()` 读环境变量：单测并行时互相污染，测试内用 `t.Setenv`，不要 `os.Setenv`；
+4. `go vet` 对 `%w` / `%v` 很敏感：格式化字符串不匹配会直接失败，不要用 `//nolint` 掩盖；
+5. `./...` 会包含 `vendor/` 之外的测试辅助包：仓库有 `testdata` 或 `tools` 模块时，用 `go test ./internal/... ./cmd/...` 缩小范围；
+6. 模块路径与目录不一致：`go build` 报 `cannot find module` 时先看 `go.mod` 的 `module` 行；
+7. `for range` 里取地址（Go 1.22 之前会共享变量）；
+8. 用 `time.Now()` 直接参与可测逻辑，导致测试不可重复；
+9. `sync.Mutex` 值拷贝（接收者写成值类型）；
+10. 错误分支先 `log.Fatal` 再返回；
+11. defer 在循环里累积，直到函数返回才释放。

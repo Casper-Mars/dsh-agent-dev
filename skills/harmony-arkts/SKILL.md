@@ -185,18 +185,6 @@ export default function sumTest() {
 - 同一业务规则是否出现第二份实现；
 - 组件文件是否过长且混住布局与数据。
 
-### 常见坑
-
-1. **用 npm/pnpm 装依赖**：鸿蒙用 `ohpm`，`package.json` 的依赖不被识别，构建报 `Cannot find module '@ohos/...'`；
-2. **用全局 hvigor**：版本与 `hvigor/hvigor-config.json5` 不一致 → 任务缺失或 DSL 报错，必须用工程内 `./hvigorw`；
-3. **漏掉 `-p product=default`**：多产品工程报 `product not found`，或构建出错误渠道的包；
-4. **ArkTS 严格模式误用 TS 特性**：对象字面量类型断言、`any`、动态 key 访问都会编译失败，改用显式 `interface` / `class`；
-5. **签名缺失 / 过期、SDK 版本不匹配**：分别报 `signature verify failed` 与 `The SDK version is not supported`（后者改 `compatibleSdkVersion` 或换 SDK）；
-6. **`oh-package-lock.json5` 漂移**：`ohpm install` 会改锁文件，验证环境需保持一致；
-7. `@State` 装饰数组内部元素变更不触发刷新（需要替换引用或 `@Observed`）；
-8. 在 `aboutToAppear` 里做耗时同步操作，卡首屏；
-9. 忘记在 `main_pages.json` 注册新页面。
-
 ### 结论判据
 
 | 级别 | 判据 |
@@ -206,3 +194,16 @@ export default function sumTest() {
 | minor | 资源硬编码、装饰器选型、命名与注释 |
 
 评审维度与原则的唯一正文是 Skill `dev-code-review`，本文件只补本栈特有的关注点，不复述其门禁表。
+
+## 常见坑
+
+1. **用 npm/pnpm 装依赖**：鸿蒙用 `ohpm`，`package.json` 的依赖不被识别，构建报 `Cannot find module '@ohos/...'`；
+2. **用全局 hvigor**：版本与 `hvigor/hvigor-config.json5` 不一致 → 任务缺失或 DSL 报错，必须用工程内 `./hvigorw`；
+3. **漏掉 `-p product=default`**：多产品工程报 `product not found`，或构建出错误渠道的包；
+4. **ArkTS 严格模式误用 TS 特性**：对象字面量类型断言、`any`、动态 key 访问都会编译失败，改用显式 `interface` / `class`；
+5. **签名缺失 / 过期、SDK 版本不匹配**：分别报 `signature verify failed` 与 `The SDK version is not supported`（后者改 `compatibleSdkVersion` 或换 SDK）；
+6. **`oh-package-lock.json5` 漂移**：`ohpm install` 会改锁文件，验证环境需保持一致；
+7. `@State` 装饰数组内部元素变更不触发刷新（需要替换引用或 `@Observed`）；
+8. 在 `aboutToAppear` 里做耗时同步操作，卡首屏；
+9. 忘记在 `main_pages.json` 注册新页面；
+10. 编译模式差异（debug / release）下资源路径不一致，别只用一种模式验证就判通过。

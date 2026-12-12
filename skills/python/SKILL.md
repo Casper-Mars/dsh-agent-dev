@@ -172,16 +172,6 @@ def test_sum_two_negative() -> None:
 - 是否新增隐式全局状态（模块级可变缓存）；
 - 注释是否解释原因，而不是复述代码。
 
-### 常见坑
-
-1. 用错解释器：`pytest` 来自系统 Python，导入失败或跑的是旧版本代码——始终 `uv run` 或显式 `.venv/bin/pytest`；
-2. `src/` 布局未安装：`ModuleNotFoundError`，需 `uv sync`（项目自身以 editable 安装）或设 `PYTHONPATH=src`；
-3. `conftest.py` 路径魔法：依赖 cwd 的 fixture 在别的目录跑就失败，用 `tmp_path` 与绝对路径；
-4. 用 `datetime.now()` / `random` 直接进业务逻辑，导致测试不可重复；
-5. `asyncio` 里混用同步阻塞调用，拖住事件循环；
-6. 测试污染真实资源：连了真实数据库 / 网络，CI 不稳定——用 `tmp_path`、mock，或标记为 integration；
-7. `assert` 被 `-O` 优化掉：不要用 `assert` 做运行时校验（生产代码用显式 raise）。
-
 ### 结论判据
 
 | 级别 | 判据 |
@@ -191,3 +181,18 @@ def test_sum_two_negative() -> None:
 | minor | 命名、类型注解缺失、日志字段不统一、可读性重构 |
 
 评审维度与原则的唯一正文是 Skill `dev-code-review`，本文件只补本栈特有的关注点，不复述其门禁表。
+
+## 常见坑
+
+1. 用错解释器：`pytest` 来自系统 Python，导入失败或跑的是旧版本代码——始终 `uv run` 或显式 `.venv/bin/pytest`；
+2. `src/` 布局未安装：`ModuleNotFoundError`，需 `uv sync`（项目自身以 editable 安装）或设 `PYTHONPATH=src`；
+3. `conftest.py` 路径魔法：依赖 cwd 的 fixture 在别的目录跑就失败，用 `tmp_path` 与绝对路径；
+4. 可变默认参数（`def f(items=[])`）跨用例共享状态，是隐性 flaky 源；
+5. `mypy` 与 `ruff` 规则冲突：行长、import 排序以 `pyproject.toml` 配置为准，不各自为政；
+6. 测试污染真实资源：连了真实数据库 / 网络，CI 不稳定——用 `tmp_path`、mock，或标记为 integration；
+7. `assert` 被 `-O` 优化掉：不要用 `assert` 做运行时校验（生产代码用显式 raise）；
+8. 用 `datetime.now()` / `random` 直接进业务逻辑，导致测试不可重复；
+9. `asyncio` 里混用同步阻塞调用，拖住事件循环；
+10. 相对导入在脚本入口下失效；
+11. `str` / `bytes` 边界未显式编码；
+12. 迭代器被消费两次后静默为空。

@@ -173,16 +173,6 @@ it('有名字时显示名字，空名字时回退', () => {
 - 内联样式与 design token 混用是否新增；
 - 组件文件是否承担了数据请求 + 展示 + 格式化三件事。
 
-### 常见坑
-
-1. 在渲染期做副作用（请求、写 localStorage）；
-2. `useMemo` / `useCallback` 依赖写错，导致闭包读到旧值；
-3. SSR 场景直接访问 `window` / `document`；
-4. 受控与非受控 input 混用；
-5. 测试只断言快照，改动后无人看得懂差异；
-6. 快照测试滥用：整页快照一动就红且没人看 diff，改用关键元素断言；
-7. `base` / `publicPath` 配错导致「构建通过但运行白屏」，用 `vite preview` 验证而不是只看退出码。
-
 ### 结论判据
 
 | 级别 | 判据 |
@@ -192,3 +182,17 @@ it('有名字时显示名字，空名字时回退', () => {
 | minor | 命名、样式组织、过深 props、与本次无关的重构建议 |
 
 评审维度与原则的唯一正文是 Skill `dev-code-review`，本文件只补本栈特有的关注点，不复述其门禁表。
+
+## 常见坑
+
+1. 在渲染期做副作用（请求、写 localStorage）；
+2. `useMemo` / `useCallback` 依赖写错，导致闭包读到旧值；
+3. SSR 场景直接访问 `window` / `document`；
+4. 受控与非受控 input 混用；
+5. 断言实现而非行为（断言 className / state 内部值），重构就红——用 role、可见文本、可访问名称；
+6. 缺 `jsdom` 环境：RTL 测试报 `document is not defined`，需 `test.environment: 'jsdom'`；
+7. RTL 未清理副作用：多个用例共用 DOM 导致 `getBy*` 报 found multiple elements——用 `cleanup()`（RTL 默认自动）或 `beforeEach` 重置 store；
+8. e2e 与 dev server 抢端口：Playwright 的 `webServer.reuseExistingServer` 在 CI 要关掉，否则连到本地残留进程，验证的是旧代码；
+9. 构建通过但运行白屏：`base` / `publicPath` 配错，或路由用 history 模式而静态服务器未回退到 `index.html`——用 `vite preview` 验证，而不是只看 `build` 退出码；
+10. Next.js 的 Server / Client 组件边界：在 Server Component 里用 `useState` 会构建失败，报错信息指向 `"use client"` 缺失；
+11. 快照测试滥用：整页快照一动就红且没人看 diff，改用关键元素断言。

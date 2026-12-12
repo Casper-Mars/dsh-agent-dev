@@ -42,7 +42,7 @@
 |------|--------|----------|
 | `pnpm install` | 安装 devDependencies（本包无运行时依赖） | 退出码 0，生成 `node_modules/` |
 | `pnpm typecheck` | `tsc -p tsconfig.json --noEmit` | 退出码 0，无类型错误 |
-| `pnpm test` | `vitest run`，10 个 spec 文件 | **188 passed**、退出码 0 |
+| `pnpm test` | `vitest run`，10 个 spec 文件 | **190 passed**、退出码 0 |
 | `pnpm compat` | `scripts/dsh-compat.sh`：tarball 安装 → `--dump-config` 组合 → 冷启动探针 | 每个目标三层全 `PASS`、退出码 0 |
 | `pnpm build` | `clean` → `typecheck` → `tsc -p tsconfig.server.json` → `copy-assets.mjs` | 退出码 0，产出 `dist-server/index.js`、`dist-server/cordis.patch.yml` 与 `dist-server/persona/LEADER.md` |
 | `pnpm verify:install` | 校验包内 18 个 `SKILL.md`（12 个通用技能 + 6 个栈 skill） | 18 行 `PASS`、退出码 0；有 `FAIL` 退出码 1；参数 / 环境错误退出码 2 |
@@ -123,7 +123,8 @@
 2. 在 `src/domain.ts` 的 `DEV_DOMAIN.skills` 增加 `skill('<new-name>', '<description>')`；
 3. 同步 `scripts/verify-install.mjs` 的 `EXPECTED_SKILLS`（检查项数 = 该清单长度）与 `scripts/compat-probe.mjs` 的同名清单；
 4. 决定它进哪几个 preset：`src/assets.ts` 的 `LEADER_SKILLS` / `DEVELOPER_SKILLS` / `TESTER_SKILLS` / `REVIEWER_SKILLS`
-   （栈 skill 属于 `STACK_SKILLS`，三个子 agent 全拿，Leader 不拿）；
+   （栈 skill 属于 `STACK_SKILLS`，三个子 agent 全拿，Leader 不拿；非栈技能按角色要不要看见挂，
+   例如 `dev-quality-gate` 同时挂 Leader / Developer / Tester——通用测试原则住在那份正文里）；
 5. 同步测试断言：`tests/domain.spec.ts` 的名单与数量、`tests/verify-install.spec.ts` 的 `toHaveLength(18)` / `toBe(18)`、
    `tests/knowledge-layering.spec.ts` 的 `STACK_SKILLS` 与指纹表（若是栈 skill 还要加 `cordis.patch.yml` 三段 prefix 的判栈清单）；
 6. 同步 README 的 Skill 表、目录树与自检条数；
@@ -175,7 +176,7 @@
    `STACK=… SKILL=… DETECT=…`。只写「按规范执行」等于没有约束。
 2. **`link:` 安装不会替你 build**：profile 的 `main` 指向 `dist-server/index.js`，改完源码必须
    `pnpm build`，否则加载的还是旧产物。
-3. **`pnpm test` 的判据是用例数**：成功看 **188 passed**，不要只贴退出码；无 `--passWithNoTests` 后
+3. **`pnpm test` 的判据是用例数**：成功看 **190 passed**，不要只贴退出码；无 `--passWithNoTests` 后
    空跑会失败，但用例被误删仍可能「少而绿」，改动测试时要核对数量。
 4. **`$DSH_HOME` 与 workspace 别混**：`verify:install` 只认包内 `skills/`（或显式 `--assets`），
    不会去读 `$DSH_HOME` 下的旧资产目录。
@@ -187,7 +188,7 @@
 ## 9. 交付前检查清单
 
 - [ ] `pnpm typecheck` → exit 0
-- [ ] `pnpm test` → exit 0，且 **188 passed**（数量随改动更新时，以真实输出为准）
+- [ ] `pnpm test` → exit 0，且 **190 passed**（数量随改动更新时，以真实输出为准）
 - [ ] `pnpm build` → exit 0，`dist-server/index.js`、`dist-server/cordis.patch.yml` 与 `dist-server/persona/LEADER.md` 存在
 - [ ] `pnpm verify:install` → 18/18 PASS、exit 0
 - [ ] `npm pack --dry-run` → 清单符合第 2 节断言，无 `templates/` / `src/` / `tests/`
@@ -207,7 +208,7 @@
 - `package.json` 的脚本 / 版本 / `files`；
 - Skill **清单**变化（清单真源是 `src/domain.ts` 与 `scripts/verify-install.mjs`）：
   同步测试断言与自检脚本；**文档不写 Skill 的描述性数量**；
-  **判据性数字（用例数 `188 passed`、自检 `18/18`）仍须随真实输出回填**；
+  **判据性数字（用例数 `190 passed`、自检 `18/18`）仍须随真实输出回填**；
 - 插件行为（Skill 注册、persona 注入、降级语义）；
 - 安装方式或 `DSH_HOME` 路径约定。
 

@@ -317,6 +317,9 @@
                 - `workspace`（卡片写明「未提交，工作区交付」）→ `rsync -a --exclude node_modules --exclude .git <worktree>/ /tmp/verify-<task>-<ts>/`，只在副本内跑命令；
                 - `workspace` 形态的报告必须给齐三样：副本绝对路径、`git diff` 原文（或 `git status --short` + 文件清单）、副本内的命令与退出码。
 
+                正式验收优先在**项目容器内**起整套服务（见 `dev-environment` 第 7 节 compose），agent 容器只做快速冒烟；
+                需要登录态时记录账号来源，**不把凭据写进报告**。
+
                 驻留服务与长时进程：web / mock / 数据库 / 队列 / watcher / daemon / 长跑压测一律 `run_in_background: true` 起、
                 拿到 job id、`job_output(wait=true)` 等到 ready 再断言，验收结束 `job_kill` 并在报告写 job id 与 kill 结果；
                 断言方式按对象选（HTTP 用独立 `curl` 取状态码与关键片段，非 HTTP 用端口 / 日志关键字 / `job_output`，不只看启动日志）；
@@ -442,8 +445,13 @@
                 3. 两段式判定：先验「交付齐备性」（原 triage 六查：文件是否存在、有无越界改动、
                    格式与必需小节、前后是否矛盾、命令与退出码是否齐全、PR 链接与 commit 是否给），
                    再评「代码质量」（结构 / 边界 / 错误处理 / 安全 / 可维护性）。
-                4. 输出六段报告：结论 / 范围 / 齐备性 / 分级问题 / 已检查维度 / 残余风险；
-                   问题必须带 文件:行；结论只用 blocked / comment / ok。
+                4. 输出六段报告，段名与字段判据固定：
+                   · 结论：只用 blocked / comment / ok（不写 approve / request changes，也不写 PASS / FAIL）；
+                   · 范围：<文件数 / 模块> + `diff <base>..<commit>`；
+                   · 齐备性：四项逐项写「有」或「缺」——STACK/SKILL/DETECT 三锚点、PR 链接、commit、越界文件；
+                   · 问题：每条带 `文件:行` + 分级（blocker / major / minor）+ 建议；
+                   · 已检查：五维逐项写「已查」或「未查 + 原因」；
+                   · 残余风险：一句话；没有就写「无」，不留空、不写「暂无」以外的含糊话。
                 5. 交回：blocked，或报告里存在任一 major → 由 Leader 打回 Developer；
                    无 major 的 comment 随报告进 Tester 并附待办；ok 直接进 Tester。
                    有 major 时结论取 blocked，不写 comment 把 major 带进 Tester。
@@ -461,6 +469,9 @@
                 - 错误处理：失败路径是否可定位、是否吞异常、是否留半截状态；典型 blocker = 静默 catch、回滚缺失导致数据不一致。
                 - 安全：输入校验、权限判断、凭据与日志脱敏、外部命令拼接；典型 blocker = 凭据泄漏、命令注入、越权。
                 - 可维护性：命名、注释、重复实现、隐藏耦合；典型 blocker = 同一份规则在仓库里出现第二处正文。
+                未识别栈（`STACK=unknown SKILL=none`）时：按内建五维评审，按 README / Makefile / CI 三选一取证
+                （判据见 `dev-quality-gate` §3.1），并在报告里标注「无仓库规范依据」，不编造仓库规范。
+
                 规则正文不在这里重复：评审原则、门禁与分级口径见 Skill `dev-code-review`（本 preset 已加载，引用式共用），
                 本角色只补评审交付物的形状要求；出现第二份正文就是漂移起点。栈特有的关注点见对应栈 skill 的「评审要点」节。
 

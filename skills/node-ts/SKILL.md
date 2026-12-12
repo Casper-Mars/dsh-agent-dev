@@ -171,14 +171,6 @@ it('sum 处理正数与负数', () => {
 - 是否顺手重构了与 AC 无关的代码（范围外改动记为 major）；
 - 测试是否被削弱：跳过、放宽断言、删用例，一律阻断。
 
-### 常见坑
-
-1. `tsc --noEmit` 与 `build` 不是一回事，构建可能因 `composite` / `references` 才报错；
-2. `"type": "module"` 下 `require` 不可用，相对导入扩展名与 `moduleResolution` 强相关；
-3. 测试脚本里裸 `vitest` 会挂住 CI，必须是 `run` / `--ci`；
-4. `pnpm install` 不加 `--frozen-lockfile` 会改锁文件；
-5. `--passWithNoTests` 让空测试集也变绿，用例数要单独核。
-
 ### 结论判据
 
 | 级别 | 判据 |
@@ -188,3 +180,12 @@ it('sum 处理正数与负数', () => {
 | minor | 命名、注释、日志字段、与本次无关的小重构建议 |
 
 评审维度与原则的唯一正文是 Skill `dev-code-review`，本文件只补本栈特有的关注点，不复述其门禁表。
+
+## 常见坑
+
+1. `tsc --noEmit` 与 `build` 不是一回事，构建可能因 `composite` / `references` 才报错；
+2. `"type": "module"` 下 `require` 不可用，相对导入扩展名与 `moduleResolution` 强相关；
+3. 测试脚本里裸 `vitest` 会挂住 CI，必须是 `run` / `--ci`；
+4. `pnpm install` 不加 `--frozen-lockfile` 会改锁文件；
+5. `--passWithNoTests` 让空测试集也变绿，用例数要单独核；
+6. `tsconfig` 的 `include` 只含 `src` 时，测试文件的类型错误不会被 typecheck 发现——需另跑 `vitest --typecheck`，或在测试 tsconfig 中覆盖。

@@ -192,6 +192,18 @@ describe('3. 人设层必须给路由', () => {
   })
 })
 
+describe('3.1 LEADER.md 的三锚点也用同词', () => {
+  it('LEADER.md 含 STACK= / SKILL= / DETECT=，且不含旧字段 REF=', () => {
+    const persona = readFileSync(LEADER_FILE, 'utf8')
+
+    // 防空转：先证明它确实有锚点（否则「不含 REF=」会因为整篇没有锚点而假绿）。
+    for (const field of ['STACK=', 'SKILL=', 'DETECT=']) {
+      expect(persona, `LEADER.md 没有锚点字段 ${field}`).toContain(field)
+    }
+    expect(persona, 'LEADER.md 仍按旧字段 REF= 核对评审报告').not.toContain('REF=')
+  })
+})
+
 describe('4. 段落级零重叠', () => {
   it('三段 persona prefix 与六份栈 skill 正文没有整段重复', () => {
     const blocks: string[] = []

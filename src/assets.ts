@@ -25,7 +25,7 @@ import { createDomainLogger, readService, registerDomainFirmwareSkills } from '.
  *
  * 归属依据是「该角色会不会真的用这条技能」：
  * - Leader：派单契约、分支纪律、质量门、发布、复盘、环境（不挂栈 skill，判栈由子 agent 自己做）
- * - Developer：实现计划、自审、调试、可观测性、UI 验收 + 六个栈 skill + 环境
+ * - Developer：实现计划、自审、调试、可观测性、UI 验收、质量门（通用测试原则住这里）+ 六个栈 skill + 环境
  * - Tester：质量门、UI 复核、UI 验收 + 六个栈 skill + 环境
  * - Reviewer：自审技能（引用式共用）+ 六个栈 skill + 环境
  */
@@ -53,6 +53,9 @@ export const DEVELOPER_SKILLS = [
   'dev-code-review',
   'dev-environment',
   'dev-implementation-plan',
+  // 通用测试原则（最小验证优先 / 补用例金字塔 / 未识别栈兜底）在 dev-quality-gate 里，
+  // Developer 自测要看得见，所以这一项也挂给它。
+  'dev-quality-gate',
   'dev-observability',
   'dev-systematic-debugging',
   'dev-ui-verify',
