@@ -1,7 +1,7 @@
 ---
 name: dev-role-tester
-description: Tester 子 agent 的执行细则：按栈命令、验收证据格式、边界覆盖、缺陷分级与禁止项。
-whenToUse: 需要查 Tester 的按栈命令、验收证据格式、缺陷分级与禁止项时使用。
+description: Tester 子 agent 的执行细则：命令在 references/<stack>.md、验收证据格式、边界覆盖、缺陷分级与禁止项。
+whenToUse: 需要查 Tester 的命令来源（references/<stack>.md）、验收证据格式、缺陷分级与禁止项时使用。
 ---
 
 # Tester 角色细则
@@ -41,50 +41,13 @@ whenToUse: 需要查 Tester 的按栈命令、验收证据格式、缺陷分级�
 `workspace` 形态的报告必须给齐三样：副本绝对路径、`git diff` 原文（或 `git status --short` + 文件清单）、
 副本内的命令与退出码。原地验收（在交付 worktree 直接跑命令）= 验收无效。
 
-## 按栈命令
-
-### Node / TypeScript
-
-```bash
-node --version && pnpm --version
-pnpm install --frozen-lockfile
-pnpm run typecheck                  # 无脚本时 pnpm exec tsc --noEmit
-pnpm test                           # 核对用例数不回退
-pnpm run build
-curl -s -o /dev/null -w '%{http_code}' localhost:<port>/health
-git -C <worktree> diff <base>..<commit> | rg -n "\.skip|\.only|xit\(|@pytest.mark.skip"
-```
-
-### Go
-
-```bash
-go mod download
-gofmt -l . && go vet ./...
-go test ./... -race
-go build ./...
-```
-
-### Python
-
-```bash
-uv sync
-uv run ruff check . && uv run mypy .
-uv run pytest -q
-```
-
-### 鸿蒙 ArkTS
-
-```bash
-ohpm install
-./hvigorw clean && ./hvigorw assembleHap --mode module -p product=default
-```
-
 ## 驻留服务与长时进程验收（一律后台 job）
 
 适用对象：起完之后还要在后续调用里访问、观察或停止的一切进程——web / mock server、数据库、队列消费者、文件 watcher、daemon、长跑压测等。
 
 - 一律 `run_in_background: true` 起，拿到 job id；`job_output(wait=true)` 等到日志出现 ready / listening（或等价就绪信号）再继续；
-- 断言方式按对象选：HTTP 用独立 `curl`（状态码 + 关键响应片段）；非 HTTP 进程用端口、日志关键字或 `job_output`，不要只看启动日志；
+- 断言方式按对象选：HTTP 用独立 `curl` 取状态码与关键响应片段，健康检查可直接
+  `curl -s -o /dev/null -w '%{http_code}' localhost:<port>/health`；非 HTTP 进程用端口、日志关键字或 `job_output`，不要只看启动日志；
 - 验收结束必须 `job_kill`，报告里写 job id 与 kill 结果；
 - **禁止** `cmd &` / `nohup cmd &`：Linux 沙箱是 bwrap 私有 PID namespace，前台调用结束会连子进程一起回收，进程必然没起来；
 - 正式验收优先在项目容器内起整套服务（见 `dev-environment` 第 7 节 compose），agent 容器只做快速冒烟。
