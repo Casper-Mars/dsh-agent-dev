@@ -45,7 +45,7 @@ function skill(name: string, description: string): DevSkill {
   return { name, description, dir: skillDir(name) }
 }
 
-/** `dev` 领域：17 个只读 Skill + Leader 人设。 */
+/** `dev` 领域：只读 Skill + Leader 人设。 */
 export const DEV_DOMAIN: DevDomain = {
   id: 'dev',
   version: '0.6.0',

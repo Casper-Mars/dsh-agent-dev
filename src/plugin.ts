@@ -242,7 +242,7 @@ function verifyRegistrationWinner(
 }
 
 /**
- * 把领域声明的 9 个 Skill 静态注册进 `ctx.skills`。
+ * 把领域声明的 Skill 静态注册进 `ctx.skills`。
  *
  * 降级语义：`ctx.skills` 缺失或不支持 `register()` 时只 warn，返回空数组，
  * **不阻断**插件装配。注册中途失败会回滚已注册项后抛出，调用方负责同时拆卸

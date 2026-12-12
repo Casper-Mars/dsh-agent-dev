@@ -1,5 +1,5 @@
 /**
- * `dev-assets-tester`：Tester preset 的角色资产（4 个领域 Skill）。
+ * `dev-assets-tester`：Tester preset 的角色资产（领域 Skill）。
  *
  * 验收类技能面：验收细则、测试策略、质量门、环境。
  * 由 `preset-dev-tester.plugins` 首项挂载，注册进该 preset 的 scope 层。

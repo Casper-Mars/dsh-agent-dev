@@ -5,7 +5,7 @@
 **装一个包，得到一支会分工、会验收的开发团队。**
 
 [dsh](https://www.npmjs.com/package/@deepseek-ai/dsh)（DeepSeek Harness）的**开发领域原生单包**：<br />
-一次安装，得到 Dev Leader 人设 + 17 个领域 Skill + 4 个 agent preset。
+一次安装，得到 Dev Leader 人设 + 领域 Skill + 4 个 agent preset。
 
 [![dsh compatibility](https://github.com/Casper-Mars/dsh-agent-dev/actions/workflows/dsh-compat.yml/badge.svg)](https://github.com/Casper-Mars/dsh-agent-dev/actions/workflows/dsh-compat.yml)
 [![dsh](https://img.shields.io/badge/dsh-%3E%3D0.2.1--rc.2%20%3C0.3.0-4B6EF5)](./package.json)
@@ -35,14 +35,14 @@
 |--------|-------------------|
 | 你自己想「该怎么让 agent 写代码」 | Leader 人设有完整 6 阶段流程：对齐 → 隔离 → 环境 → 编码 → 自测 → 交付 |
 | 编码和验收是同一个人，自己证明自己对 | 编码派 `dev-developer`、验收派 `dev-tester`，**独立副本 + 独立复跑**才算通过 |
-| 每次都要口头交代测试怎么跑、worktree 怎么建 | 17 个 Skill 把环境规程、按栈测试命令、项目分支/PR 收口规范、缺陷分级全部固化 |
+| 每次都要口头交代测试怎么跑、worktree 怎么建 | Skill 把环境规程、按栈测试命令（走 `references/<stack>.md` 路由）、项目分支/PR 收口规范、缺陷分级全部固化 |
 | 子 agent 工具面靠猜，容易给出写权限 | 4 个 preset 预置工具面：Leader 可派发、Developer 可写、Reviewer 只读评审、Tester 只读兜底 |
 | 编码和验收之间没人看代码结构 | 需要时先派 `dev-reviewer` 按技术栈评审，出 blocked / comment / ok 三档结论，再派 Tester |
 | dsh 升级后插件悄悄崩 | 安装期兼容性准入 + 每次合并 main 跑「安装 → 组合 → 冷启动」三层校验 |
 
 ## 装上就有
 
-### 17 个领域 Skill
+### 领域 Skill
 
 | Skill | 作用 |
 |-------|------|
@@ -187,7 +187,7 @@ make compat DSH_VERSION=0.2.2-rc.2   # 等价写法
 
 1. `cordis.patch.yml` 插入 `dev-domain`（宿主层，只负责 dev 会话的权限预设切换）、
    `agent-preset-registry`（`default: dev-leader`）与 4 个 preset；
-2. **每个 preset 首项挂自己的资产插件**：`@casper-mars/dsh-agent-dev/assets/leader`（6 个 Skill）、`/assets/developer`（8 个）、`/assets/tester`（6 个）、`/assets/reviewer`（4 个）；
+2. **每个 preset 首项挂自己的资产插件**：`@casper-mars/dsh-agent-dev/assets/leader`（Leader 的角色 Skill）、`/assets/developer`（Developer 的）、`/assets/tester`（Tester 的）、`/assets/reviewer`（Reviewer 的）；
    注册发生在该 preset 的 scope 层，四个角色的技能面互不串味；共享技能（如 `dev-environment`）在多个 preset 里各自注册一份；
 3. `dev-domain` 监听 `agent/created`，只做一件事：把 dev 会话的权限预设切到 `danger-full-access`
    （preset 属于本包时才执行）。Leader persona 由 `dev-assets-leader` 在 preset scope 注册，
@@ -210,7 +210,7 @@ make compat DSH_VERSION=0.2.2-rc.2   # 等价写法
 pnpm typecheck        # tsc --noEmit
 pnpm build            # 产出 dist-server/；npm pack 的内容依赖它
 pnpm test             # vitest run：10 个 spec、165 个用例
-pnpm verify:install   # 27/27 PASS：17 个 SKILL.md + 两组 references（各 5 个栈文档）
+pnpm verify:install   # 27/27 PASS：全部 SKILL.md + 两组 references
 pnpm compat           # dsh 兼容性三层校验（默认 npm latest）
 npm pack --dry-run    # 发布内容清单（必须在 build 之后执行）
 ```
@@ -286,21 +286,21 @@ dsh plugin --profile <p> add dsh-rsi-agent@0.1.x   # 回滚必需：旧 patch �
 │  ├─ index.ts                   # 包入口：re-export 插件三要素与领域数据
 │  ├─ plugin.ts                  # 宿主层插件：只做 dev 会话权限预设切换（persona 在 preset 层）
 │  ├─ assets.ts                  # 资产共享实现：按名字取 Skill 的工厂 + 三份技能清单
-│  ├─ assets-leader.ts           # preset 层插件：Leader 的 6 个 Skill
-│  ├─ assets-developer.ts        # preset 层插件：Developer 的 8 个 Skill
-│  ├─ assets-tester.ts           # preset 层插件：Tester 的 6 个 Skill
-│  ├─ assets-reviewer.ts         # preset 层插件：Reviewer 的 4 个 Skill
-│  ├─ domain.ts                  # DEV_DOMAIN：id / version / displayName / persona / 17 个 Skill 元数据
+│  ├─ assets-leader.ts           # preset 层插件：Leader 的角色 Skill
+│  ├─ assets-developer.ts        # preset 层插件：Developer 的角色 Skill
+│  ├─ assets-tester.ts           # preset 层插件：Tester 的角色 Skill
+│  ├─ assets-reviewer.ts         # preset 层插件：Reviewer 的角色 Skill
+│  ├─ domain.ts                  # DEV_DOMAIN：id / version / displayName / persona / Skill 元数据
 │  ├─ persona.ts                 # LEADER_PERSONA：读 persona/LEADER.md 导出人设正文
 │  ├─ persona/LEADER.md          # Leader 人设正文原文（一整块 markdown，唯一来源）
 │  └─ firmware.ts                # SKILL.md 读取 / frontmatter 解析 / SkillRegistration 构造
 ├─ dist-server/                  # 构建产物：pnpm build 生成，git 忽略
-├─ skills/                       # 唯一 Skill 源（17 个只读 Skill + 两组 references：测试策略 / 评审策略）
+├─ skills/                       # 唯一 Skill 源（只读 Skill + 两组 references：测试策略 / 评审策略）
 ├─ scripts/
 │  ├─ copy-assets.mjs            # 把 cordis.patch.yml 等资源复制进 dist-server/
 │  ├─ verify-install.mjs         # 27 项包内自检（CLI + 导出纯函数）
 │  ├─ dsh-compat.sh              # 兼容性三层校验（安装 → 组合 → 冷启动）
-│  ├─ compat-probe.mjs           # 冷启动探针：断言 17 个 Skill / 4 个 preset / 默认 preset
+│  ├─ compat-probe.mjs           # 冷启动探针：断言 Skill 清单 / 4 个 preset / 默认 preset
 │  └─ dsh-versions.mjs           # 解析待校验的 dsh 版本，产出 CI matrix
 ├─ tests/                        # 10 个 spec：domain / plugin / patch / firmware-registration / verify-install / compat-probe / reviewer-skill / review-gate / dispatch-tuning / knowledge-layering
 ├─ tsconfig.json                 # 类型检查
