@@ -58,7 +58,7 @@
 |------|------|----------|
 | `src/index.ts` | 包入口，re-export 插件三要素与 `DEV_DOMAIN` | 只做 re-export |
 | `src/plugin.ts` | Cordis 插件：`name` / `inject` / `apply`；注册 17 个 Skill、depth 0 注入 persona | `name` / `inject` 必须与 `cordis.patch.yml` 逐项一致 |
-| `src/domain.ts` | `DEV_DOMAIN`：17 个 Skill 元数据与 `version` | `version` 与 `package.json` 保持同步；`dir` 由 `import.meta.url` 推导，不手拼 |
+| `src/domain.ts` | `DEV_DOMAIN`：17 个 Skill 元数据与 `version` | `version` 随领域契约变更递增，**不与 `package.json` 强制同步**（后者管发版）；`dir` 由 `import.meta.url` 推导，不手拼 |
 | `src/assets-reviewer.ts` | preset 层插件：Reviewer 的 4 个 Skill（含引用式共用的 `dev-code-review`） | 清单在 `src/assets.ts` 的 `REVIEWER_SKILLS`，与 `cordis.patch.yml` 的插件 id 一致 |
 | `src/persona.ts` | 读 `src/persona/LEADER.md` 导出 `LEADER_PERSONA` | 只改文案（改 `.md`），不改导出名；正文以 `# Dev Leader` 开头 |
 | `src/persona/LEADER.md` | Leader 全部行为规则正文原文 | 一整块 markdown，行尾 LF、不留尾部空行；构建时由 `copy-assets.mjs` 复制进 `dist-server/` |
@@ -141,14 +141,15 @@
 
 1. `## 触发条件`：什么情况下必须读它（`whenToUse` 与它同义，可二者取一）；
 2. 流程或细则节：**流程由 persona 承载**（Leader 看 `LEADER_PERSONA`，子 agent 看各自 preset persona），
-   Skill 只写角色边界、命令、判据与证据格式。
+   Skill 只写角色边界、判据与证据格式；**按栈命令只在 `references/<stack>.md`，Skill 与 persona 只写一行路由**，不写命令正文。
 
 `## 禁止项` / `## 检查清单` 按 Skill 类型取舍：规则型 Skill（派发契约、质量闸门、角色细则、复盘）
 必须写；操作型 Skill（`dev-environment`）除「禁止项」「检查清单」外还可用「常见故障与处置」等小节补充判据，不强制凑标题。
 
 写作要求：
 
-- 写**具体命令、路径、阈值、字段名**，禁止「注意质量」「符合规范」「按最佳实践」这类无法判定的抽象话；
+- 写**具体命令的路径**、阈值、字段名（命令正文在 `references/<stack>.md`，不在这里），
+  禁止「注意质量」「符合规范」「按最佳实践」这类无法判定的抽象话；
 - 引用 references 时必须能落到真实文件（`references/<stack>.md` 必须存在）；
 - 阈值用表格或列表给出数值，不用「小 / 大 / 简单」描述；
 - 角色边界写清楚「做什么 / 不做什么」，不要让子 agent 自行推断；
@@ -199,7 +200,8 @@
 
 - 默认 preset 或 preset 的工具面；
 - `package.json` 的脚本 / 版本 / `files`；
-- Skill 或 references 数量、安装后自检条数；
+- Skill / references **清单**变化（清单真源是 `src/domain.ts` 与 `scripts/verify-install.mjs`）：
+  同步测试断言与自检脚本；**文档不写数量，因此不因数量变化而改文档**；
 - 插件行为（Skill 注册、persona 注入、降级语义）；
 - 安装方式或 `DSH_HOME` 路径约定。
 
