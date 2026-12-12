@@ -209,7 +209,7 @@ make compat DSH_VERSION=0.2.2-rc.2   # 等价写法
 ```bash
 pnpm typecheck        # tsc --noEmit
 pnpm build            # 产出 dist-server/；npm pack 的内容依赖它
-pnpm test             # vitest run：9 个 spec、159 个用例
+pnpm test             # vitest run：10 个 spec、165 个用例
 pnpm verify:install   # 27/27 PASS：17 个 SKILL.md + 两组 references（各 5 个栈文档）
 pnpm compat           # dsh 兼容性三层校验（默认 npm latest）
 npm pack --dry-run    # 发布内容清单（必须在 build 之后执行）
@@ -221,7 +221,7 @@ npm pack --dry-run    # 发布内容清单（必须在 build 之后执行）
 |------|----------|
 | `pnpm typecheck` | 退出码 0，无类型错误 |
 | `pnpm build` | 退出码 0，产出 `dist-server/index.js`、`dist-server/cordis.patch.yml` 与 `dist-server/persona/LEADER.md` |
-| `pnpm test` | **159 passed**、退出码 0（测试集为空会直接失败） |
+| `pnpm test` | **165 passed**、退出码 0（测试集为空会直接失败） |
 | `pnpm verify:install` | 27 行 `PASS`、退出码 0；任一 `FAIL` 退出码 1；目录 / 参数错误退出码 2 |
 | `pnpm compat` | 每个目标输出 `PASS 插件安装准入` / `PASS patch 组合` / `PASS 运行时装配`，退出码 0 |
 | `npm pack --dry-run` | build 后共 59 个文件；含 `skills/` 32 个文件、`cordis.patch.yml`、`dist-server/`、`scripts/verify-install.mjs`；不含 `src/`、`tests/`、`node_modules/` |
@@ -302,7 +302,7 @@ dsh plugin --profile <p> add dsh-rsi-agent@0.1.x   # 回滚必需：旧 patch �
 │  ├─ dsh-compat.sh              # 兼容性三层校验（安装 → 组合 → 冷启动）
 │  ├─ compat-probe.mjs           # 冷启动探针：断言 17 个 Skill / 4 个 preset / 默认 preset
 │  └─ dsh-versions.mjs           # 解析待校验的 dsh 版本，产出 CI matrix
-├─ tests/                        # 9 个 spec：domain / plugin / patch / firmware-registration / verify-install / compat-probe / reviewer-skill / review-gate / dispatch-tuning
+├─ tests/                        # 10 个 spec：domain / plugin / patch / firmware-registration / verify-install / compat-probe / reviewer-skill / review-gate / dispatch-tuning / knowledge-layering
 ├─ tsconfig.json                 # 类型检查
 ├─ tsconfig.server.json          # 编译到 dist-server/
 └─ Makefile                      # check / compat / stage / publish 入口

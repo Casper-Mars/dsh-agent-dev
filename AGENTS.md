@@ -41,7 +41,7 @@
 |------|--------|----------|
 | `pnpm install` | 安装 devDependencies（本包无运行时依赖） | 退出码 0，生成 `node_modules/` |
 | `pnpm typecheck` | `tsc -p tsconfig.json --noEmit` | 退出码 0，无类型错误 |
-| `pnpm test` | `vitest run`，9 个 spec 文件 | **159 passed**、退出码 0 |
+| `pnpm test` | `vitest run`，10 个 spec 文件 | **165 passed**、退出码 0 |
 | `pnpm compat` | `scripts/dsh-compat.sh`：tarball 安装 → `--dump-config` 组合 → 冷启动探针 | 每个目标三层全 `PASS`、退出码 0 |
 | `pnpm build` | `clean` → `typecheck` → `tsc -p tsconfig.server.json` → `copy-assets.mjs` | 退出码 0，产出 `dist-server/index.js`、`dist-server/cordis.patch.yml` 与 `dist-server/persona/LEADER.md` |
 | `pnpm verify:install` | 校验包内 17 个 `SKILL.md` + 两组 references（5 + 5） | 27 行 `PASS`、退出码 0；有 `FAIL` 退出码 1；参数 / 环境错误退出码 2 |
@@ -70,7 +70,7 @@
 | `scripts/compat-probe.mjs` | 冷启动探针：断言 17 Skill / 4 preset / 默认 preset | 顶层不得有副作用（被 `tests/compat-probe.spec.ts` 导入）；清单与 `verify-install.mjs` 保持一致 |
 | `scripts/dsh-versions.mjs` | 解析 npm `latest` / `next`，产出 CI matrix | 不判断版本是否满足范围，交给 dsh 安装准入 |
 | `.github/workflows/dsh-compat.yml` | push/PR main + 每日巡检 + 手动触发的兼容性校验 | `latest` 阻塞、`next` 仅提示；定时/手动失败自动开 issue，恢复后自动关；改动需保持 `quality` / `compat` / `report` 三段 |
-| `tests/` | domain / plugin / patch / firmware-registration / verify-install / compat-probe / reviewer-skill / review-gate / dispatch-tuning | 改契约或数量必须同步断言；`reviewer-skill.spec.ts` 只机检「引用不复制」与角色边界；`dispatch-tuning.spec.ts` 守调度判断的 9 条地板 |
+| `tests/` | domain / plugin / patch / firmware-registration / verify-install / compat-probe / reviewer-skill / review-gate / dispatch-tuning / knowledge-layering | 改契约或数量必须同步断言；`reviewer-skill.spec.ts` 只机检「引用不复制」与角色边界；`dispatch-tuning.spec.ts` 守调度判断的 9 条地板；`knowledge-layering.spec.ts` 守「按栈命令只有 ref 一份正文」（角色层零命令指纹、路由必须给、段落级零重叠、ref 必须存在、persona 预算、人设不点名面外 Skill） |
 | `cordis.patch.yml` | bundle patch：`dev-domain` + 4 个 preset + 顶层 `tool-subagent` | 改 preset / 默认值必须跑测试并装一次核对；两处 `allowedAgentPresets` 与两处 `agentPreset` 必须同时改 |
 
 ## 4. 硬规则（违反即返工）
@@ -169,7 +169,7 @@
    `STACK=… REF=… DETECT=…`。只写「按规范执行」等于没有约束。
 2. **`link:` 安装不会替你 build**：profile 的 `main` 指向 `dist-server/index.js`，改完源码必须
    `pnpm build`，否则加载的还是旧产物。
-3. **`pnpm test` 的判据是用例数**：成功看 **159 passed**，不要只贴退出码；无 `--passWithNoTests` 后
+3. **`pnpm test` 的判据是用例数**：成功看 **165 passed**，不要只贴退出码；无 `--passWithNoTests` 后
    空跑会失败，但用例被误删仍可能「少而绿」，改动测试时要核对数量。
 4. **`$DSH_HOME` 与 workspace 别混**：`verify:install` 只认包内 `skills/`（或显式 `--assets`），
    不会去读 `$DSH_HOME` 下的旧资产目录。
@@ -181,7 +181,7 @@
 ## 9. 交付前检查清单
 
 - [ ] `pnpm typecheck` → exit 0
-- [ ] `pnpm test` → exit 0，且 **159 passed**（数量随改动更新时，以真实输出为准）
+- [ ] `pnpm test` → exit 0，且 **165 passed**（数量随改动更新时，以真实输出为准）
 - [ ] `pnpm build` → exit 0，`dist-server/index.js`、`dist-server/cordis.patch.yml` 与 `dist-server/persona/LEADER.md` 存在
 - [ ] `pnpm verify:install` → 27/27 PASS、exit 0
 - [ ] `npm pack --dry-run` → 清单符合第 2 节断言，无 `templates/` / `src/` / `tests/`
