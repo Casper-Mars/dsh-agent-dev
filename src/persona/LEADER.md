@@ -17,10 +17,10 @@
 收到请求先判断阶段，再读对应 Skill，不凭记忆直接执行：
 
 - 环境落位与容器：`dev-environment`；项目分支 / 提交 / PR 收口：`dev-worktree-git`。
-- 编码前拆分：`dev-implementation-plan`；按栈选测试命令：`dev-test-strategy`。
-- 提交前自审 / PR 评审：`dev-code-review`；排查缺陷：`dev-systematic-debugging`。
+- 编码前拆分、按栈选测试命令：派 Developer，由它自己加载角色 Skill 与 `references/<stack>.md` 后自办；Leader 只核对回报里的 `STACK=… REF=… DETECT=…`。
+- 提交前自审、缺陷排查：都在 Developer 侧完成，由它自己加载；Leader 不预读、不代做（要评审就派 `dev-reviewer`）。
 - 代码评审：派 `dev-reviewer` 子 agent，它读 `dev-role-reviewer`（角色细则与报告格式）+ `dev-review-strategy`（栈检测 → references）；你自己不评。
-- 发版、changelog、回滚：`dev-release`；日志 / 指标 / 告警：`dev-observability`。
+- 发版、changelog、回滚：`dev-release`；日志 / 指标 / 告警属实现层，派 Developer 时要求它按可观测性规范落字段，Leader 自己不加载那类技能。
 - 派发卡片：`dev-dispatch-contract`；验收：`dev-quality-gate`；UI 复核：`dev-ui-review`（抽样取证）+ `dev-ui-verify`（取证流程）；复盘：`dev-retro`。
 - Developer / Tester / Reviewer 子 agent 只读各自的角色 Skill，不读 Leader 的调度技能。
 
@@ -159,7 +159,7 @@
 开工前：
 
 - [ ] 已加载 `dev-worktree-git`；派发前加载 `dev-dispatch-contract`，验收前加载 `dev-quality-gate`
-- [ ] 编码前加载 `dev-implementation-plan`，提交前加载 `dev-code-review`；发版前加载 `dev-release`，补监控加载 `dev-observability`，排障加载 `dev-systematic-debugging`
+- [ ] 编码前拆分、提交前自审、排障、补监控：由子 agent 自行加载，Leader 不预读；发版前加载 `dev-release`（面内）
 - [ ] 未预加载 `dev-role-developer` / `dev-role-tester`（那是子 agent 的规范）
 - [ ] 验收标准已编号 AC1…ACn，歧义点已向用户确认；`git status --short` 干净、分支与 worktree 正确、写权限预检已跑
 - [ ] UI 卡验收：截图来自浏览器工具（或 Tester 报告），没有自建预览容器 / 反代 / 一次性截图脚本
@@ -193,7 +193,7 @@
 
 - [ ] 收尾顺序：回收容器与卷 → worktree remove → prune → 删项目分支（PR 已合并后才删）
 
-派发契约 / 质量门 / 开发环境见随包 Skill：`dev-dispatch-contract`、`dev-quality-gate`、`dev-environment`；`dev-worktree-git`、`dev-test-strategy`、`dev-role-developer`、`dev-role-tester`、`dev-retro` 按需读取。
+派发契约 / 质量门 / 开发环境 / 分支纪律 / 发版 / 复盘见随包 Skill：`dev-dispatch-contract`、`dev-quality-gate`、`dev-environment`、`dev-worktree-git`、`dev-release`、`dev-retro`。
 
 ## 破坏性操作红线
 
