@@ -1,8 +1,8 @@
 {
   "name": "@casper-mars/dsh-agent-dev",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "type": "module",
-  "description": "开发领域包（dsh）：原生单包提供 Leader 人设、17 个只读领域 Skill 与 4 个 agent preset",
+  "description": "开发领域包（dsh）：原生单包提供 Leader 人设、只读领域 Skill 与 4 个 agent preset",
   "keywords": [
     "dsh",
     "dsh-plugin",

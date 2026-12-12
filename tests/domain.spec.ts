@@ -1,9 +1,8 @@
 /**
  * `dev` 领域数据（`src/domain.ts` + `src/persona.ts`）的纯逻辑契约。
  *
- * 原 `tests/pack.spec.ts` 的被测对象 `src/pack.ts` / `src/seeds.ts` 已删除，
- * 其中有价值的声明侧断言（Skill 名称集合、frontmatter 一致性、references 清单、
- * Leader 人设）迁到这里，不再依赖旧核心包或真实 core。
+ * 两层模型下的声明侧断言：Skill 名称集合、frontmatter 一致性、六个栈 skill 的
+ * 「检测信号」首节、Leader 人设。角色不再有 skill，栈不再有第二层 references。
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
@@ -17,15 +16,12 @@ import { LEADER_PERSONA } from '../src/persona'
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const SKILLS_ROOT = path.join(REPO_ROOT, 'skills')
 
-/** 期望的 17 个 Skill（顺序与 `DEV_DOMAIN.skills` 的稳定声明顺序一致）。 */
+/** 期望的 18 个 Skill（顺序与 `DEV_DOMAIN.skills` 的稳定声明顺序一致）。 */
 const EXPECTED_SKILL_NAMES = [
   'dev-environment',
   'dev-dispatch-contract',
   'dev-quality-gate',
   'dev-worktree-git',
-  'dev-test-strategy',
-  'dev-role-developer',
-  'dev-role-tester',
   'dev-implementation-plan',
   'dev-code-review',
   'dev-systematic-debugging',
@@ -34,20 +30,29 @@ const EXPECTED_SKILL_NAMES = [
   'dev-ui-verify',
   'dev-ui-review',
   'dev-retro',
-  'dev-role-reviewer',
-  'dev-review-strategy',
+  'node-ts',
+  'react',
+  'react-ui',
+  'go',
+  'python',
+  'harmony-arkts',
 ]
 
-/** 期望的 5 个栈文档（两份路由技能各自一组，目录不同、用途不同）。 */
-const EXPECTED_REFERENCE_STACKS = ['go', 'harmony-arkts', 'node-ts', 'python', 'react']
+/**
+ * 六个栈 skill：一个技术栈一份，测试命令与评审要点合并在同一份正文里。
+ *
+ * 它们与 12 个通用技能的区别只是「名字是栈名」，所以既要进 Skill 清单，也要被
+ * 单独的「检测信号」首节断言覆盖。
+ */
+const STACK_SKILLS = ['node-ts', 'react', 'react-ui', 'go', 'python', 'harmony-arkts'] as const
 
-/** references/ 里允许存在的非栈指南（跨栈通用做法，不参与栈路由）。 */
-const NON_STACK_REFERENCES = ['react-ui']
-
-/** 带 references/ 的路由技能：测试策略与评审策略同构，各自一组栈文档 + 白名单专项。 */
-const REFERENCE_GROUPS = [
-  { skill: 'dev-test-strategy', stacks: EXPECTED_REFERENCE_STACKS, nonStack: NON_STACK_REFERENCES },
-  { skill: 'dev-review-strategy', stacks: EXPECTED_REFERENCE_STACKS, nonStack: NON_STACK_REFERENCES },
+/** 已删除的旧结构：角色 skill 与两份策略 skill（含它们的 references）。 */
+const REMOVED_SKILLS = [
+  'dev-role-developer',
+  'dev-role-tester',
+  'dev-role-reviewer',
+  'dev-test-strategy',
+  'dev-review-strategy',
 ] as const
 
 /** 上游 core 的保留 Skill 名：领域 Skill 不得占用。 */
@@ -68,11 +73,11 @@ function readSkillFrontmatter(name: string) {
 }
 
 describe('DEV_DOMAIN 声明', () => {
-  it('身份字段稳定，恰好 17 个 Skill 且名称唯一', () => {
+  it('身份字段稳定，恰好 18 个 Skill 且名称唯一', () => {
     expect(DEV_DOMAIN.id).toBe('dev')
     expect(DEV_DOMAIN.version).toMatch(/^\d+\.\d+\.\d+$/)
     expect(DEV_DOMAIN.displayName.length).toBeGreaterThan(0)
-    expect(DEV_DOMAIN.skills).toHaveLength(17)
+    expect(DEV_DOMAIN.skills).toHaveLength(18)
 
     const names = DEV_DOMAIN.skills.map((skill) => skill.name)
     expect(new Set(names).size).toBe(names.length)
@@ -127,30 +132,39 @@ describe.each(EXPECTED_SKILL_NAMES)('Skill %s', (name) => {
   })
 })
 
-describe.each(REFERENCE_GROUPS)('$skill references', ({ skill, stacks, nonStack }) => {
-  const referencesRoot = path.join(SKILLS_ROOT, skill, 'references')
+describe.each(STACK_SKILLS)('栈 skill %s', (name) => {
+  it('首节是「## 检测信号（什么时候读我）」，并写下了本栈的判据', () => {
+    const content = readSkillFrontmatter(name).content
+    const headings = content.split('\n').filter((line) => line.startsWith('## '))
+    expect(headings[0], `${name} 的首节不是检测信号`).toBe('## 检测信号（什么时候读我）')
+    // 防空转：首节之后必须真有内容，不是空壳标题。
+    const body = content.slice(content.indexOf(headings[0]) + headings[0].length)
+    expect(body.trim().length).toBeGreaterThan(0)
+  })
 
-  it('references/ = 5 个栈文档 + 白名单内的非栈指南，无其它文件', () => {
-    const entries = readdirSync(referencesRoot, { withFileTypes: true })
-    expect(entries.every((entry) => entry.isFile())).toBe(true)
+  it('正文不再指向第二层 references 路由', () => {
+    const content = readSkillFrontmatter(name).content
+    expect(content).not.toContain('references/<stack>')
+  })
+})
 
-    const files = entries.map((entry) => entry.name).sort()
-    const expected = [...stacks, ...nonStack]
-      .map((name) => `${name}.md`)
-      .sort()
-    expect(files).toEqual(expected)
-
-    for (const file of files) {
-      expect(file.endsWith('.md')).toBe(true)
-      expect(statSync(path.join(referencesRoot, file)).size).toBeGreaterThan(0)
+describe('旧结构已删除', () => {
+  it('5 个旧 Skill（角色 skill 与两份策略 skill）已不在清单里', () => {
+    const names = DEV_DOMAIN.skills.map((skill) => skill.name)
+    for (const removed of REMOVED_SKILLS) {
+      expect(names, `${removed} 仍在 DEV_DOMAIN.skills 里`).not.toContain(removed)
+      expect(existsSync(path.join(SKILLS_ROOT, removed)), `${removed} 目录还在`).toBe(false)
     }
   })
 
-  it('SKILL.md 为全部 5 个栈声明了 references/<stack>.md 路由', () => {
-    const content = readSkillFrontmatter(skill).content
-    for (const stack of stacks) {
-      expect(content).toContain(`references/${stack}.md`)
-    }
+  it('skills/ 下不再有第二层 references 目录（栈内容只住一份正文）', () => {
+    // dev-ui-verify / dev-ui-review 的 references 是它们自己的补充材料，不属于栈路由，保留。
+    const allowed = new Set(['dev-ui-verify', 'dev-ui-review'])
+    const withReferences = readdirSync(SKILLS_ROOT, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && !allowed.has(entry.name))
+      .filter((entry) => existsSync(path.join(SKILLS_ROOT, entry.name, 'references')))
+      .map((entry) => entry.name)
+    expect(withReferences).toEqual([])
   })
 })
 

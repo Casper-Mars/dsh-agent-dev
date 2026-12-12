@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEV_DOMAIN } from '../src/domain.js'
 import { EXPECTED_DEFAULT_PRESET, EXPECTED_PRESETS, EXPECTED_SKILLS } from '../scripts/compat-probe.mjs'
-import { EXPECTED_REFERENCE_STACKS, EXPECTED_SKILLS as VERIFY_SKILLS } from '../scripts/verify-install.mjs'
+import { EXPECTED_SKILLS as VERIFY_SKILLS } from '../scripts/verify-install.mjs'
 
 describe('兼容探针清单', () => {
   it('探针的 Skill 清单与 verify-install 完全一致', () => {
@@ -29,7 +29,10 @@ describe('兼容探针清单', () => {
     expect(EXPECTED_DEFAULT_PRESET).toBe('dev-leader')
   })
 
-  it('references 栈清单非空（dev-test-strategy 路由依赖）', () => {
-    expect(EXPECTED_REFERENCE_STACKS.length).toBeGreaterThan(0)
+  it('六个栈 skill 在探针清单里（栈就是 Skill，没有第二层 references）', () => {
+    for (const stack of ['node-ts', 'react', 'react-ui', 'go', 'python', 'harmony-arkts']) {
+      expect(EXPECTED_SKILLS).toContain(stack)
+    }
+    expect(EXPECTED_SKILLS.filter((name) => name.startsWith('dev-role-'))).toEqual([])
   })
 })

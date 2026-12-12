@@ -1,7 +1,7 @@
 /**
- * `dev-assets-developer`：Developer preset 的角色资产（7 个领域 Skill）。
+ * `dev-assets-developer`：Developer preset 的角色资产（领域 Skill）。
  *
- * 编码类技能面：实现计划、自审、调试、可观测性、测试策略、角色细则、环境。
+ * 技能面：实现计划 / 自审 / 调试 / 可观测性 / UI 验收 + 环境 + 六个栈 skill（角色不住 skill，住 persona）。
  * 由 `preset-dev-developer.plugins` 首项挂载，注册进该 preset 的 scope 层。
  */
 import { createAssetsPlugin, DEVELOPER_SKILLS, pickSkills } from './assets.js'

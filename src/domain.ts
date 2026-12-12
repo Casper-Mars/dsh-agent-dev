@@ -45,10 +45,10 @@ function skill(name: string, description: string): DevSkill {
   return { name, description, dir: skillDir(name) }
 }
 
-/** `dev` 领域：17 个只读 Skill + Leader 人设。 */
+/** `dev` 领域：只读 Skill + Leader 人设。 */
 export const DEV_DOMAIN: DevDomain = {
   id: 'dev',
-  version: '0.6.0',
+  version: '0.8.0',
   displayName: 'Dev Domain',
   personaMarkdown: LEADER_PERSONA,
   skills: [
@@ -56,9 +56,6 @@ export const DEV_DOMAIN: DevDomain = {
     skill('dev-dispatch-contract', 'Leader 派发契约：12 字段上下文卡片、preset 选择表、Developer/Tester 边界、派发即结束本轮与失败回报格式。'),
     skill('dev-quality-gate', '交付质量门：交付齐备性与代码评审（reviewer）和独立验收（Tester）的分工、按仓库脚本跑三件套、Tester 独立重跑、报告模板与 blocker/major/minor 判定。'),
     skill('dev-worktree-git', '两级分支规范：项目集成分支 feature/<project_id> 收口，每张 dev 卡一条 task/<任务号> 分支与独立 worktree；任务 PR 合入项目分支，收尾一个 PR 合入默认分支。'),
-    skill('dev-test-strategy', '测试策略只做栈检测与路由：按清单文件判断技术栈，指向对应 references/<stack>.md，并给出通用测试原则与未识别栈兜底。'),
-    skill('dev-role-developer', 'Developer 子 agent 的执行细则：按栈命令、ref 路由、自检维度、禁止项与交付证据格式。'),
-    skill('dev-role-tester', 'Tester 子 agent 的执行细则：按栈命令、验收证据格式、边界覆盖、缺陷分级与禁止项。'),
     skill('dev-implementation-plan', '编码前把任务拆成可执行的小步计划：改哪些文件、接口怎么变、先写什么测试、每步怎么验证。只要用户提到实现计划、编码方案、开工前拆分、任务落地步骤，就使用本技能。不用于需求拆解、技术选型或验收结论。'),
     skill('dev-code-review', '提交前自审或评审同伴代码：正确性、边界、错误处理、测试、安全与可读性，输出可执行的修改项。只要用户提到代码评审、自审、PR 检查、合并前把关，就使用本技能。不用于需求验收、架构决策或格式检查。'),
     skill('dev-systematic-debugging', '系统化排查缺陷：稳定复现、缩小范围、定位根因、修复并补回归测试。只要用户提到调试、排查 bug、定位问题、复现失败，就使用本技能。不用于需求变更、代码评审或性能优化。'),
@@ -67,7 +64,11 @@ export const DEV_DOMAIN: DevDomain = {
     skill('dev-ui-verify', 'UI 黑盒验证流程（L0/L1）：起 dev server、切三档视口、截图、看图判断，判定是否升级 L2；不带脚本、不产生仓库内的验证装置。'),
     skill('dev-ui-review', '按风险抽样核对 UI 实现与设计契约：默认抽 3 点（主路径/极端态/移动断点），token、状态、对比度、可访问性；输出 file:line 偏差与 blocker/major/minor 分级。'),
     skill('dev-retro', '任务复盘规范：触发条件、失败模式分类、单变量改进提案格式（现象/证据/预期指标/回滚），禁止把一次性偏好当规则。'),
-    skill('dev-role-reviewer', 'Reviewer 子 agent 的执行细则：被评对象对齐、只读副本上做两段式判定（交付齐备性 + 代码质量）、固定六段评审报告、与 Tester 的边界。'),
-    skill('dev-review-strategy', '评审策略只做栈检测与路由：按清单文件判断本次 diff 落在哪个技术栈，指向对应 references/<stack>.md，并给出通用评审原则与未识别栈兜底。'),
+    skill('node-ts', 'Node / TypeScript 技术栈（package.json、无前端框架）：环境准备、构建、typecheck、vitest/jest 命令、通过口径、失败判据与按栈评审要点。'),
+    skill('react', 'React 技术栈（package.json + react 依赖 + vite/next/CRA）：环境准备、构建、typecheck、组件测试与 e2e 命令、通过口径、失败判据与按栈评审要点。'),
+    skill('react-ui', '前端 UI 专项（组件契约 / 状态模型 / 可访问性 + L0/L1 黑盒验收）：起 dev server、切视口、截图看图、判定是否升 L2，以及组件代码的按栈评审要点。'),
+    skill('go', 'Go 技术栈（go.mod）：环境准备与缓存兜底、构建、gofmt/go vet、go test 命令、通过口径、失败判据与按栈评审要点。'),
+    skill('python', 'Python 技术栈（pyproject.toml / requirements.txt）：虚拟环境与锁文件、构建、ruff/mypy、pytest 命令、通过口径、失败判据与按栈评审要点。'),
+    skill('harmony-arkts', '鸿蒙 ArkTS 技术栈（build-profile.json5 / oh-package.json5）：DevEco 环境与降级口径、hvigorw 构建与测试、通过口径、失败判据与按栈评审要点。'),
   ],
 }

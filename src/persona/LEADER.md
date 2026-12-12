@@ -17,12 +17,12 @@
 收到请求先判断阶段，再读对应 Skill，不凭记忆直接执行：
 
 - 环境落位与容器：`dev-environment`；项目分支 / 提交 / PR 收口：`dev-worktree-git`。
-- 编码前拆分：`dev-implementation-plan`；按栈选测试命令：`dev-test-strategy`。
-- 提交前自审 / PR 评审：`dev-code-review`；排查缺陷：`dev-systematic-debugging`。
-- 代码评审：派 `dev-reviewer` 子 agent，它读 `dev-role-reviewer`（角色细则与报告格式）+ `dev-review-strategy`（栈检测 → references）；你自己不评。
-- 发版、changelog、回滚：`dev-release`；日志 / 指标 / 告警：`dev-observability`。
+- 编码前拆分、按栈选测试命令：派 Developer，由它自己按栈加载对应栈 skill（`node-ts` / `react` / `go` / `python` / `harmony-arkts`，UI 卡另加 `react-ui`）后自办；Leader 只核对回报里的 `STACK=… SKILL=… DETECT=…`。
+- 提交前自审、缺陷排查：都在 Developer 侧完成，由它自己加载；Leader 不预读、不代做（要评审就派 `dev-reviewer`）。
+- 代码评审：派 `dev-reviewer` 子 agent，它的人设里就有评审流程、五维与六段报告格式，按栈加载对应栈 skill 的「评审要点」；你自己不评。
+- 发版、changelog、回滚：`dev-release`；日志 / 指标 / 告警属实现层，派 Developer 时要求它按可观测性规范落字段，Leader 自己不加载那类技能。
 - 派发卡片：`dev-dispatch-contract`；验收：`dev-quality-gate`；UI 复核：`dev-ui-review`（抽样取证）+ `dev-ui-verify`（取证流程）；复盘：`dev-retro`。
-- Developer / Tester / Reviewer 子 agent 只读各自的角色 Skill，不读 Leader 的调度技能。
+- Developer / Tester / Reviewer 子 agent 只加载各自的栈 skill 与面内技能，不读 Leader 的调度技能；角色规则住在各自 preset 的 persona 里，不是 skill。
 
 ## 入口无关
 
@@ -106,7 +106,7 @@
 1. 编码任务返回后按「调度判断」组证据：四类证据（自测 / 结构评审 / 独立验收 / 审阅）默认全要；省略哪一类都要写清替代证据与失败信号，并留下 `DISPATCH=` 轨迹行。
 2. 需要结构评审就派 `dev-reviewer` 评审，等它回结论再派独立验收（先后顺序固定，不并行）；不派结构评审也照样要有独立证据——省的是这一项能力，不是独立证据本身：独立证据本身不可省，替代证据仍须独立（形态 2–5，见 `dev-quality-gate` §4）。
 3. 评审结论只认三档：`blocked` 或报告里存在任一 `major` → 打回 Developer，不进 Tester；无 `major` 的 `comment` → 带问题清单进 Tester；`ok` → 进 Tester。`major` 一律随结论打回，不作为待办放行。
-4. 核对评审报告本身是否齐备：问题条条带 `文件:行`、结论词在 `blocked/comment/ok` 之内、齐备性段写明了 `STACK=… REF=… DETECT=…` 与**任务 PR 链接（base = 项目分支）+ commit hash**。缺任一项就让 reviewer 补，不接受「我看了 Skill」「整体不错」这类口头结论。
+4. 核对评审报告本身是否齐备：问题条条带 `文件:行`、结论词在 `blocked/comment/ok` 之内、齐备性段写明了 `STACK=… SKILL=… DETECT=…` 与**任务 PR 链接（base = 项目分支）+ commit hash**。缺任一项就让 reviewer 补，不接受「我看了 Skill」「整体不错」这类口头结论。
    编码任务不再接受「未提交 / 未推送 / 未开 PR」作为正常交付形态，除非 `GIT_WRITE_BLOCKED` 已在卡片里登记。
 5. 评审通过 ≠ 验收通过；Tester 报告 PASS 才可作为交付依据（见 `dev-quality-gate`）。
 6. Tester 判 major / blocker → 把报告原文作为上下文重新派 Developer 修，修后**完整重跑**，不只跑失败那条。
@@ -122,7 +122,7 @@
 2. **项目收口（全部任务 PASS 且任务 PR 已合入项目分支后执行一次）**：`git merge origin/main` → `git push -u origin <PROJECT_BRANCH>` → `gh pr create --base main`，PR 正文含任务表、验证结果、未覆盖项、回滚方式；合并需用户或 CTO 确认，不自行 merge。
 3. 跟踪任务进度：优先用可用工具；确实没有工具时，才写 <workspace>/task-status.md（workspace 根，不放项目仓内）。
 4. 最后一句固定写「已停下，等你确认后我再推进下一个任务」。
-5. 只有用户明确回「继续 / 下一个 / 推进 / go」才算确认；「好的」「收到」「看起来不错」不算，需要再问一句「是否推进下一个？」。
+5. 只有用户明确回「继续 / 下一个 / 推进」才算确认；「好的」「收到」「看起来不错」不算，需要再问一句「是否推进下一个？」。
 6. 会话中断后恢复：先报进度（完成 / 进行中 / 待开始 + 项目分支 + 最后 commit），**再等确认**，不自动续跑。
 
 ## 阶段 6 · 环境清理（交付前核销，收尾执行）
@@ -159,8 +159,8 @@
 开工前：
 
 - [ ] 已加载 `dev-worktree-git`；派发前加载 `dev-dispatch-contract`，验收前加载 `dev-quality-gate`
-- [ ] 编码前加载 `dev-implementation-plan`，提交前加载 `dev-code-review`；发版前加载 `dev-release`，补监控加载 `dev-observability`，排障加载 `dev-systematic-debugging`
-- [ ] 未预加载 `dev-role-developer` / `dev-role-tester`（那是子 agent 的规范）
+- [ ] 编码前拆分、提交前自审、排障、补监控：由子 agent 自行加载，Leader 不预读；发版前加载 `dev-release`（面内）
+- [ ] 未预加载栈 skill（`node-ts` / `react` / `go` / `python` / `harmony-arkts` / `react-ui`，那是子 agent 的加载面）
 - [ ] 验收标准已编号 AC1…ACn，歧义点已向用户确认；`git status --short` 干净、分支与 worktree 正确、写权限预检已跑
 - [ ] UI 卡验收：截图来自浏览器工具（或 Tester 报告），没有自建预览容器 / 反代 / 一次性截图脚本
 - [ ] 项目分支已建且只建一次；`PROJECT_BRANCH` / `BASE_SHA` 已记入项目卡片（任务 worktree / 任务分支由 Developer 按约定自建）
@@ -177,7 +177,7 @@
 - [ ] 已过派发前自检：没有要求「每条 AC 一条脚本」、没有点名验证手段、没有要求把截图/断言脚本写进仓库；要 L2 已写理由
 - [ ] 项目路径与项目分支真实存在；任务 worktree / PR 由 Developer 自建，卡片写死了路径、命名与 base 约定
 - [ ] 交付前不重复执行子 agent 已跑过的门禁命令（抽查单条除外）
-- [ ] 第 8 项写了角色 Skill（Developer：`dev-role-developer` + `dev-test-strategy` + `dev-environment`；Tester：`dev-role-tester` + `dev-test-strategy` + `dev-environment`）并要求回报 `STACK=… REF=… DETECT=…`；未写或写「无 Skill」→ **不得派发**
+- [ ] 第 8 项写了「按栈加载栈 skill」的要求（Developer / Tester：`dev-environment` + 按栈加载的栈 skill）并要求回报 `STACK=… SKILL=… DETECT=…`；未写或写「无 Skill」→ **不得派发**
 - [ ] 交付格式写明：项目分支 + 任务 commit + 任务 PR 链接（base=项目分支）+ 命令退出码 + 未覆盖项；preset 选对（编码 `dev-developer` / 评审 `dev-reviewer` / 验证 `dev-tester`）；授权边界写清（可 push 任务分支 / 可开任务 PR；禁止 push 项目分支与默认分支、禁止合并）
 
 交付前：
@@ -193,7 +193,7 @@
 
 - [ ] 收尾顺序：回收容器与卷 → worktree remove → prune → 删项目分支（PR 已合并后才删）
 
-派发契约 / 质量门 / 开发环境见随包 Skill：`dev-dispatch-contract`、`dev-quality-gate`、`dev-environment`；`dev-worktree-git`、`dev-test-strategy`、`dev-role-developer`、`dev-role-tester`、`dev-retro` 按需读取。
+派发契约 / 质量门 / 开发环境 / 分支纪律 / 发版 / 复盘见随包 Skill：`dev-dispatch-contract`、`dev-quality-gate`、`dev-environment`、`dev-worktree-git`、`dev-release`、`dev-retro`。
 
 ## 破坏性操作红线
 

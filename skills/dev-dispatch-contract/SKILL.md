@@ -67,15 +67,19 @@ whenToUse: 准备调用 subagent 派发任务之前，或收到子 agent 回报�
 6. 行为清单（可观察，UI 任务默认）：
    - [ ] `<路由 / 入口>`：`<操作>` → `<看到的可观察结果>`
    - [ ] `<路由 / 入口>`：`<操作>` → `<看到的可观察结果>`
-   （逻辑 / 数据 / 接口类任务写成可判定条目：`<命令>` + 预期退出码；两种形态二选一，不要混用）
+   （非 UI 任务写成可判定条目：`<门禁入口>` + 预期退出码与关键输出；门禁入口指仓库既有命令表的
+   **行标题 / 位置**（不是 command 字面量），或栈 skill 对应节标题 + 预期输出；两种形态二选一，不要混用）
 7. 约束：只写本卡特有约束与授权边界（可改哪些文件、可 push task 分支 / 可开任务 PR）；
-   通用红线不抄（「不提交 dist/」「不 git add .」这类见 `dev-role-*`）；禁止改 src/ tests/；frontmatter 只允许单行 key: value。
+   通用红线不抄（「不提交 dist/」「不 git add .」这类见各 preset 的 persona）；禁止改 src/ tests/；frontmatter 只允许单行 key: value。
    本卡省略了哪项能力（目录里的名字）+ 替代证据 + 失败信号谁在看；不省略就写「无省略」
 8. 相关关键词与 Skill（必填门禁）：
-   - 子 agent 开工第一件事：`skill` 加载 <角色 Skill 清单>，然后 `read references/<stack>.md`
-     并回报 `STACK=… REF=… DETECT=…`
-   - 派 Developer：`dev-role-developer` + `dev-test-strategy`
-   - 派 Tester：`dev-role-tester` + `dev-test-strategy`
+   - 子 agent 开工第一件事：按仓库根清单文件判栈 → `skill` 加载对应的栈 skill
+     （`node-ts` / `react` / `go` / `python` / `harmony-arkts`，UI 卡另加 `react-ui`）→ 命令与判据从该 skill 复制，
+     首条回报输出 `STACK=<栈> SKILL=<栈 skill 名> DETECT=<命中的清单文件>`
+   - 派 Developer：`dev-environment` + 按栈加载的栈 skill
+   - 派 Tester：`dev-environment` + 按栈加载的栈 skill
+   - 派 Reviewer：按栈加载的栈 skill（评审要点与测试命令在同一份里，不再是两份技能）
+   - 本条卡不写按栈命令正文（含 `pnpm test` 这类具体命令串）；门禁只写**命令表的行标题 / 位置**（不是 command 字面量）+ 预期退出码
    - 关键词：Wiki 检索「Skill 写作规范 / 派发契约」
 9. 交付格式：项目分支 + 本任务 commit hash + **任务 PR 链接（base=项目分支）** + diff 范围 <基线>..<commit>；
    证据按 §2.1 分级由 Developer 选（默认 L0/L1；要求 L2 时在本项写理由）；未覆盖项与风险。
@@ -91,21 +95,26 @@ whenToUse: 准备调用 subagent 派发任务之前，或收到子 agent 回报�
 
 字段硬要求：
 
-- 第 6 项：UI 任务写「路由 + 操作 → 看到什么」，一次观察即可确认；非 UI 任务写「命令 + 预期退出码」。
+- 第 6 项：UI 任务写「路由 + 操作 → 看到什么」，一次观察即可确认；非 UI 任务写「**门禁入口**（= 仓库既有命令表的
+  **行标题 / 位置**，不是 command 字面量）+ 预期退出码与关键输出」，
+  入口由子 agent 从仓库命令表或栈 skill 取，**卡片不抄命令正文**。仓库没有命令表时，写栈 skill 的节标题 + 预期输出
+  （例如「按栈 skill `node-ts` 的『测试』节跑测试，期望 `190 passed`」）。
   两种形态都禁止「体验良好」「符合规范」这类不可观察表述，也禁止要求「每条 AC 一条证明脚本」。
 - 第 3 项必须压到 1 行：任务目标 / 范围 / 依赖 / 不做清单**不得抄进卡片**（它们在派单消息与平台任务正文里）。
 - 卡片不设长度上限：字符数与行数都不卡（原上限已取消）。判断标准只有一条：子 agent 拿到卡片，不需要再问一句就能开工。
 - 卡片里不得出现「背景」「范围」「不做」三段的整段摘录；也不得要求子 agent 调工具去取任务正文（不做跨层引用）。
 - 第 7 项只写本卡特有约束：可改哪些文件、授权边界（可 push task 分支 / 可开任务 PR）；
-  「不提交 dist/」「不 git add .」「不 push --force」这类通用红线不抄，由 `dev-role-*` 约束。
-- 第 8 项是**派发门禁**，不是备注：必须写出角色 Skill 清单与路由回报要求，原样成句：
-  「子 agent 开工第一件事：`skill` 加载 <清单>，然后 `read references/<stack>.md` 并回报
-  `STACK=… REF=… DETECT=…`」。
+  「不提交 dist/」「不 git add .」「不 push --force」这类通用红线不抄，由各 preset 的 persona 约束。
+- 第 8 项是**派发门禁**，不是备注：必须写出「按栈加载栈 skill」的要求 + 路由声明 + 三锚点，原样成句：
+  「子 agent 开工第一件事：按仓库根清单文件判栈 → `skill` 加载对应的栈 skill，命令与判据从该 skill 复制，
+  首条回报输出 `STACK=… SKILL=… DETECT=…`」。三种角色用同一个判据面：角色规则在 persona，按栈内容在栈 skill。
+- **三锚点缺一即卡片不合格**：`STACK` / `SKILL` / `DETECT` 的值域、形态与核对动作见 §2.3；
+  写成自由文本、绝对路径、或 `STACK=unknown` 却没把 `SKILL` 写成 `none`，都按不合格处理。
 - 第 8 项写「无」「无 Skill」或留空 = **卡片不合格，禁止派发**（角色规范只有在被加载后才生效，
   不写进卡片就等于没有约束）。
 - UI 任务缺第 11 / 12 项（`design_ref`、状态清单）= 卡片不合格，禁止派发；验收按 `dev-ui-review` 执行。
 - 第 10 项必须显式写 `delivery_mode`；`workspace` 时还要写清「Tester 如何取得交付物」（复制路径/忽略目录）。
-- 路径写绝对路径；相对路径在子 agent 的 cwd 里可能解析不到。
+- 卡片自身的路径写绝对路径（相对路径在子 agent 的 cwd 里可能解析不到）；三锚点里的 `SKILL` / `DETECT` 按 §2.3 写（`SKILL` 只写 skill 名，`DETECT` 写相对仓库根的路径）。
 - 第 5 项必须区分「项目级」与「任务级」：项目分支是立项时建的，**任务分支与 worktree 是本卡由 Developer 自建的**；
   路径、分支名、基线 hash 三样必须写死，否则不同卡会撞在同一目录。
   卡片里出现「合并到 main」「自行决定分支名」= 卡片不合格。
@@ -133,6 +142,27 @@ whenToUse: 准备调用 subagent 派发任务之前，或收到子 agent 回报�
 - 三视口（desktop / tablet / mobile）只在「响应式专项卡」里做；其它卡默认桌面单视口。
 - 一张卡最多 6 条行为项；超过即拆卡。
 - 拆分按「可独立验收」切，不按「能一次写完」切。
+
+### 2.3 路由三锚点（`STACK` / `SKILL` / `DETECT`）
+
+第 8 项要求子 agent 在**开工首条**回报里给出三锚点。下表的合法值域与核对动作是硬要求：Leader 一次只读核对就能判定，不做测量装置、不重跑门禁。
+
+| 字段 | 合法值域 | 形态要求 | Leader 核对动作 |
+|------|----------|----------|------------------|
+| `STACK` | `harmony-arkts` / `go` / `python` / `react` / `node-ts` / `react-ui` / `unknown` | 只用这 7 个词，不写自由文本 | `ls <包根>/skills/` 里有同名目录（`unknown` 除外）；`react-ui` 是 UI 专项栈、可与 `react` 同时出现 |
+| `SKILL` | 与 `STACK` 同名的栈 skill（`node-ts` / `react` / `go` / `python` / `harmony-arkts` / `react-ui`）；或 `none`（**仅** `STACK=unknown` 时合法） | 只写 skill 名，不写路径、不写包根 | `ls <包根>/skills/<SKILL>/SKILL.md` 能命中 |
+| `DETECT` | 目标仓库内**真实存在**的清单文件，写**相对仓库根**的路径（如 `services/api/go.mod`） | 多栈仓库写本次 diff 落点目录下的那个，不写仓库根 | 在目标仓库 `ls <DETECT>` |
+| `SKILL_TOOL`（可选第四字段） | `absent` | 只在没有 `skill` 工具时追加 | 有该字段时按**该角色 persona prefix** 的「没有 `skill` 工具时」一条核对（`cordis.patch.yml` 的 Developer / Tester / Reviewer 三段，路径形如 `node_modules/@casper-mars/dsh-agent-dev/skills/<栈 skill>/SKILL.md`，**作用域不可省**） |
+
+两条形态约束：
+
+- **时点**：三锚点必须出现在**开工首条**回报（进度消息）里，不是交付时补的。交付时才补的锚点视为事后编造，按未路由处理。
+- **可回溯**：回执正文里至少一条命令能在 `skills/<SKILL>/SKILL.md` 里 `grep -F` 命中原文。命中不了的命令视为凭记忆写的。
+  该判据核的是**命令出处**（是否真出自栈 skill），不核卡片；卡片里有没有命令串由人守（见 `AGENTS.md` 第 9 节）。
+
+**`unknown` 形态为什么必须存在**：栈 skill 只覆盖已识别的六个技术栈，兜底要求走 README / Makefile / CI 三选一
+（判据见 `dev-quality-gate` §3.1），但三锚点原本假设总有栈 skill 可指。不给 `STACK=unknown SKILL=none` 这个合法出口，
+子 agent 只能编一个栈名。兜底路径下的回报口径：`STACK=unknown SKILL=none DETECT=<CI 或自述文件路径>`，另加一句「无自动化测试基线」。
 
 ### 3. 调用方式：一卡一会话
 
@@ -272,7 +302,11 @@ DISPATCH=面:src,skills｜省略:结构评审｜替代:pnpm test:exit0+tests/dis
 - 禁止让子 agent 自行决定验收标准、自行放宽断言、自行 push 项目分支/默认分支、自行合并 PR。
 - 禁止**无替代证据**地省略独立证据；省略必须留痕（`DISPATCH=` 轨迹行），没有轨迹行视为没省。
 - 禁止在子 agent 回报「完成」后直接交付（评审归 `dev-reviewer`，Leader 自己不评、不做六查）：先按「能力与代价」确认证据齐或省略已论证。
-- 禁止卡片第 8 项写「无 Skill」/留空；编码与测试类任务必须写角色 Skill 清单 + 路由声明要求。
+- 禁止卡片第 8 项写「无 Skill」/留空；编码与测试类任务必须写「按栈加载栈 skill」+ 路由声明要求。
+- 禁止在卡片内写按栈命令正文（栈 skill 里那套做法，如 `pnpm install …` / `go test ./...`）：
+  命令只从栈 skill 复制，写进卡片就让「是否真读了栈 skill」无法观测。
+  边界：卡片里的门禁以**仓库既有命令表**指代（例如「按仓库 `AGENTS.md` 第 2 节命令表跑四道门」），
+  AC 里仍写**预期退出码与关键输出**；既不与「命令只从栈 skill 复制」冲突，也不让卡片变成按栈命令的第二份正文。
 - 禁止要求「每条 AC 一条脚本 / 一个断言」——那是在逼子 agent 先造测量装置。
 - 禁止在卡片里点名验证手段（指定某个截图脚本、要求把断言/截图脚本写进仓库）。
 - 禁止在工具参数里内联长脚本（heredoc / `node -e` / 多行 JSON > 20 行）；先 `write` 落文件再执行。
@@ -334,7 +368,8 @@ DISPATCH=面:src,skills｜省略:结构评审｜替代:pnpm test:exit0+tests/dis
 - [ ] 第 3 项 ≤ 1 行，未复述目标 / 范围 / 依赖 / 不做清单；卡片未引用平台工具名
 - [ ] 卡片正文直接进 `subagent` 的 `prompt`，未先 `write` 成文件
 - [ ] 派发前自检：这条要求会不会逼子 agent 先造一个测量装置？会 → 改写卡片
-- [ ] 第 6 项是行为清单（路由 + 操作 → 看到什么）或可判定条目（命令 + 退出码），二选一不混用
+- [ ] 第 6 项是行为清单（路由 + 操作 → 看到什么）或可判定条目（**门禁入口 + 预期退出码与关键输出**，
+      或 **栈 skill 节标题 + 预期输出**），二选一不混用
 - [ ] 没有要求「每条 AC 一条脚本」、没有点名验证手段、没有要求把截图/断言脚本写进仓库
 - [ ] 省略项都指名了能力、替代证据与失败信号（无省略写「无省略」）；六问问过
 - [ ] 回执要写的 `DISPATCH=` 轨迹行位置已交代（七字段：面 / 省略 / 替代 / 证据 / 危险面 / 判者 / 时点）
@@ -343,8 +378,11 @@ DISPATCH=面:src,skills｜省略:结构评审｜替代:pnpm test:exit0+tests/dis
 - [ ] 第 5 项写死了任务分支名、worktree 路径、基线 hash 三样；项目分支只读引用
 - [ ] 约束写明授权边界：可 push 任务分支 / 可开任务 PR（base=项目分支）；禁止 push 项目分支与默认分支、禁止合并、禁止改他人 worktree
 - [ ] 交付格式写明项目分支 + 任务 commit + **任务 PR 链接** + 命令退出码 + 未覆盖项
-- [ ] 第 8 项已写角色 Skill + `dev-test-strategy` 清单，且带 `STACK=… REF=… DETECT=…` 路由回报要求
-      （未写 = 卡片不合格，不派发）
+- [ ] 第 8 项已写「按栈加载栈 skill」的要求（三种角色同一个判据面），且带 `STACK=… SKILL=… DETECT=…`
+      路由回报要求（未写 = 卡片不合格，不派发）
+- [ ] 锚点可核对之一：`ls <包根>/skills/<SKILL>/SKILL.md` 能命中
+      （`STACK=unknown` 时 `SKILL` 必须是 `none`，不做此检查）
+- [ ] 锚点可核对之二：在目标仓库里 `ls <DETECT>` 能命中，且 `DETECT` 是相对仓库根的路径、不是仓库根
 - [ ] 第 10 项 `delivery_mode` 已确认（`workspace` 时写明 Tester 的取物方式）
 - [ ] `agent_preset` 与任务类型匹配，`cwd` 指向 worktree
 - [ ] 只装了一个可独立验收的任务
@@ -355,6 +393,7 @@ DISPATCH=面:src,skills｜省略:结构评审｜替代:pnpm test:exit0+tests/dis
 - [ ] `git status` / `git diff --stat` 已看，改动在允许范围内
 - [ ] 交付物含任务 PR 链接且 base 是项目分支；只给本地 commit 不算交付（除非 `GIT_WRITE_BLOCKED` 已登记）
 - [ ] 命令与退出码齐全，关键一条已复现
-- [ ] 回报里有 `STACK=… REF=… DETECT=…` 与复制自 ref 的命令；只有「我看了 Skill」不算
+- [ ] 回报**首条**里就有 `STACK=… SKILL=… DETECT=…`：交付时才补的锚点按未路由处理，只有「我看了 Skill」不算
+- [ ] 可回溯判据：回执里至少一条命令能在 `skills/<SKILL>/SKILL.md` 里 `grep -F` 命中原文；一条都命中不了 = 凭记忆写的，打回
 - [ ] 未覆盖项与风险已列出，没有「应该没问题」
 - [ ] 已决定下一步：派 reviewer / 进 Tester / 打回 / 升级给用户
