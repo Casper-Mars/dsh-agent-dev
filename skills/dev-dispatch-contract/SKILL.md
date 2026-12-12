@@ -67,8 +67,8 @@ whenToUse: 准备调用 subagent 派发任务之前，或收到子 agent 回报�
 6. 行为清单（可观察，UI 任务默认）：
    - [ ] `<路由 / 入口>`：`<操作>` → `<看到的可观察结果>`
    - [ ] `<路由 / 入口>`：`<操作>` → `<看到的可观察结果>`
-   （非 UI 任务写成可判定条目：`<门禁入口>` + 预期退出码与关键输出；门禁入口指仓库既有命令表里的那一条，
-   或 REF 对应节标题 + 预期输出；两种形态二选一，不要混用）
+   （非 UI 任务写成可判定条目：`<门禁入口>` + 预期退出码与关键输出；门禁入口指仓库既有命令表的
+   **行标题 / 位置**（不是 command 字面量），或 REF 对应节标题 + 预期输出；两种形态二选一，不要混用）
 7. 约束：只写本卡特有约束与授权边界（可改哪些文件、可 push task 分支 / 可开任务 PR）；
    通用红线不抄（「不提交 dist/」「不 git add .」这类见 `dev-role-*`）；禁止改 src/ tests/；frontmatter 只允许单行 key: value。
    本卡省略了哪项能力（目录里的名字）+ 替代证据 + 失败信号谁在看；不省略就写「无省略」
@@ -151,7 +151,7 @@ whenToUse: 准备调用 subagent 派发任务之前，或收到子 agent 回报�
 | `STACK` | `harmony-arkts` / `go` / `python` / `react` / `node-ts` / `unknown` | 只用这 6 个词，不写自由文本 | 用**该角色加载的那份**策略 Skill 的 `references/` 比对 5 个栈文件名；`react-ui.md` 是专项路由、不作栈锚 |
 | `REF` | `references/<stack>.md`（`<stack>` 与 `STACK` 对应）；或 `none`（**仅** `STACK=unknown` 时合法） | 相对路径，不写绝对路径、不写包根 | 用**该角色加载的那份**策略 Skill：`ls <包根>/skills/<该策略 Skill>/references/<stack>.md` |
 | `DETECT` | 目标仓库内**真实存在**的清单文件，写**相对仓库根**的路径（如 `services/api/go.mod`） | 多栈仓库写本次 diff 落点目录下的那个，不写仓库根 | 在目标仓库 `ls <DETECT>` |
-| `SKILL_TOOL`（可选第四字段） | `absent` | 只在没有 `skill` 工具时追加 | 有该字段时按**该角色** Skill 的「ref 路由」节核对兜底路径（该节在 `dev-role-developer` / `dev-role-tester`；该角色没有此节时，按**该角色加载的那份**策略 Skill 的 references 包内路径核对，Reviewer 走 `dev-review-strategy`） |
+| `SKILL_TOOL`（可选第四字段） | `absent` | 只在没有 `skill` 工具时追加 | 有该字段时按**该角色 persona prefix** 的「REF 三级解析 ②」与「没有 `skill` 工具时」一条核对（`cordis.patch.yml` 的 Developer / Tester / Reviewer 三段，路径形如 `node_modules/@casper-mars/dsh-agent-dev/skills/<该角色策略 Skill>/references/<stack>.md`，**作用域不可省**）；角色 Skill 另有「ref 路由」节时以该节为准（仅 `dev-role-developer` / `dev-role-tester`） |
 
 两条形态约束：
 
