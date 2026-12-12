@@ -48,7 +48,7 @@ function skill(name: string, description: string): DevSkill {
 /** `dev` 领域：只读 Skill + Leader 人设。 */
 export const DEV_DOMAIN: DevDomain = {
   id: 'dev',
-  version: '0.7.0',
+  version: '0.8.0',
   displayName: 'Dev Domain',
   personaMarkdown: LEADER_PERSONA,
   skills: [
