@@ -153,6 +153,66 @@ describe('子 agent preset', () => {
   })
 })
 
+describe('人设承载角色 + 栈 skill 承载按栈内容', () => {
+  /** 取某个子 agent preset 的 persona prefix。 */
+  const prefixOf = (id: string): string => {
+    const config = byId(id).config as {
+      plugins: Array<{ id: string; name: string; config?: { prefix?: string } }>
+    }
+    const persona = config.plugins.find((plugin) => plugin.name === '@deepseek-ai/dsh-persona')
+    return persona?.config?.prefix ?? ''
+  }
+
+  const SIDES = [
+    ['preset-dev-developer', 'Developer'],
+    ['preset-dev-tester', 'Tester'],
+    ['preset-dev-reviewer', 'Reviewer'],
+  ] as const
+
+  /** 六个栈 skill 名：判栈后由子 agent 自己加载的那一组。 */
+  const STACK_SKILL_NAMES = ['node-ts', 'react', 'react-ui', 'go', 'python', 'harmony-arkts']
+
+  it.each(SIDES)('%s 的人设写明「按栈加载栈 skill」与三锚点', (_id, _side) => {
+    const prefix = prefixOf(_id)
+    expect(prefix).toContain('STACK=')
+    expect(prefix).toContain('SKILL=')
+    expect(prefix).toContain('DETECT=')
+    // 判据是「按栈加载栈 skill」，不是「加载角色 skill」。
+    expect(prefix).toContain('栈 skill')
+    for (const stack of STACK_SKILL_NAMES) expect(prefix).toContain(stack)
+  })
+
+  it.each(SIDES)('%s 的人设不再指向角色 skill / 两份策略 skill / references 路由', (_id) => {
+    const prefix = prefixOf(_id)
+    for (const gone of ['dev-role-developer', 'dev-role-tester', 'dev-role-reviewer', 'dev-test-strategy', 'dev-review-strategy']) {
+      expect(prefix, `${_id} 仍在点名 ${gone}`).not.toContain(gone)
+    }
+    expect(prefix).not.toContain('references/<stack>')
+  })
+
+  it('Reviewer 人设原样保留六段报告、五维与缺陷/结论词口径', () => {
+    const prefix = prefixOf('preset-dev-reviewer')
+    expect(prefix).toContain('六段报告')
+    expect(prefix).toContain('结构')
+    expect(prefix).toContain('边界')
+    expect(prefix).toContain('错误处理')
+    expect(prefix).toContain('安全')
+    expect(prefix).toContain('可维护性')
+    expect(prefix).toContain('dev-code-review')
+    expect(prefix).toContain('blocked')
+    expect(prefix).toContain('comment')
+    expect(prefix).toContain('ok')
+  })
+
+  it('Developer / Tester 人设原样保留自检维度、缺陷分级与禁止项', () => {
+    const developer = prefixOf('preset-dev-developer')
+    for (const phrase of ['自检维度', '禁止项', '质量红线', '交付证据']) expect(developer).toContain(phrase)
+
+    const tester = prefixOf('preset-dev-tester')
+    for (const phrase of ['缺陷分级', '禁止项', '质量红线', '证据格式']) expect(tester).toContain(phrase)
+  })
+})
+
 describe('PTC 呈现', () => {
   it.each(['preset-dev-leader', 'preset-dev-developer', 'preset-dev-tester', 'preset-dev-reviewer'])('%s 挂 tool-presentation，模式为 ptc', (id) => {
     const config = byId(id).config as {

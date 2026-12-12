@@ -18,12 +18,28 @@ import { createDomainLogger, readService, registerDomainFirmwareSkills } from '.
 /**
  * 各 preset 的技能面（按角色职责划分，允许跨角色复用）。
  *
+ * 两层模型：角色只住 persona（Leader = `src/persona/LEADER.md`，其余三个角色是
+ * `cordis.patch.yml` 的 preset prefix），技术栈一个栈一份 skill。所以这里不再有
+ * 角色 skill 与策略 skill，子 agent 按栈加载 `node-ts` / `react` / `go` / `python` /
+ * `harmony-arkts`（UI 卡另加 `react-ui`）。
+ *
  * 归属依据是「该角色会不会真的用这条技能」：
- * - Leader：派单契约、分支纪律、质量门、发布、复盘、环境
- * - Developer：实现计划、自审、调试、可观测性、测试策略、角色细则、环境
- * - Tester：验收细则、测试策略、质量门、环境
- * - Reviewer：角色细则、评审策略、自审技能（引用式共用）、环境
+ * - Leader：派单契约、分支纪律、质量门、发布、复盘、环境（不挂栈 skill，判栈由子 agent 自己做）
+ * - Developer：实现计划、自审、调试、可观测性、UI 验收、质量门（通用测试原则住这里）+ 六个栈 skill + 环境
+ * - Tester：质量门、UI 复核、UI 验收 + 六个栈 skill + 环境
+ * - Reviewer：自审技能（引用式共用）+ 六个栈 skill + 环境
  */
+
+/** 六个栈 skill：一个技术栈一份，测试命令与评审要点合并在同一份正文里。 */
+export const STACK_SKILLS = [
+  'go',
+  'harmony-arkts',
+  'node-ts',
+  'python',
+  'react',
+  'react-ui',
+] as const
+
 export const LEADER_SKILLS = [
   'dev-dispatch-contract',
   'dev-environment',
@@ -37,35 +53,36 @@ export const DEVELOPER_SKILLS = [
   'dev-code-review',
   'dev-environment',
   'dev-implementation-plan',
+  // 通用测试原则（最小验证优先 / 补用例金字塔 / 未识别栈兜底）在 dev-quality-gate 里，
+  // Developer 自测要看得见，所以这一项也挂给它。
+  'dev-quality-gate',
   'dev-observability',
-  'dev-role-developer',
   'dev-systematic-debugging',
-  'dev-test-strategy',
   'dev-ui-verify',
+  ...STACK_SKILLS,
 ] as const
 
 export const TESTER_SKILLS = [
   'dev-environment',
   'dev-quality-gate',
-  'dev-role-tester',
-  'dev-test-strategy',
   'dev-ui-review',
   'dev-ui-verify',
+  ...STACK_SKILLS,
 ] as const
 
 /**
  * Reviewer 的技能面。
  *
  * `dev-code-review` 是**引用式共用**：一份评审维度只有一份正文，Developer 自审与
- * Reviewer 评审读同一份，避免两套规则漂移。不拿 `dev-quality-gate`（那是 Leader 的
- * 门禁技能，reviewer 不判验收），也不拿 `dev-test-strategy` / `dev-ui-*`（会把
- * reviewer 推向行为验收，与 Tester 重复）。
+ * Reviewer 评审读同一份，避免两套规则漂移。栈 skill 也拿全：每个栈的「评审要点」节
+ * 就住在栈 skill 里。不拿 `dev-quality-gate`（它已挂给 Leader / Developer / Tester，Reviewer 只做评审、
+ * 不做验收），也不拿 `dev-ui-review` / `dev-ui-verify`（会把 reviewer 推向行为验收，与 Tester
+ * 重复）——但 `react-ui` 例外：它同时承载组件契约与可访问性的评审关注点。
  */
 export const REVIEWER_SKILLS = [
-  'dev-environment',
-  'dev-review-strategy',
-  'dev-role-reviewer',
   'dev-code-review',
+  'dev-environment',
+  ...STACK_SKILLS,
 ] as const
 
 /** 按名字取领域 Skill；名字写错时直接抛错（构建期/测试期暴露，不静默丢技能）。 */

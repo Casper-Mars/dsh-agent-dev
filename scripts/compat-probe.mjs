@@ -17,25 +17,26 @@
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 
-/** 期望随包注册的 17 个领域 Skill（真源是 `scripts/verify-install.mjs`，由单测对齐）。 */
+/** 期望随包注册的 18 个领域 Skill（真源是 `scripts/verify-install.mjs`，由单测对齐）。 */
 export const EXPECTED_SKILLS = [
   'dev-environment',
   'dev-dispatch-contract',
   'dev-quality-gate',
   'dev-worktree-git',
-  'dev-test-strategy',
-  'dev-role-developer',
-  'dev-role-tester',
   'dev-implementation-plan',
   'dev-code-review',
   'dev-systematic-debugging',
   'dev-release',
   'dev-observability',
-  'dev-retro',
-  'dev-ui-review',
   'dev-ui-verify',
-  'dev-role-reviewer',
-  'dev-review-strategy',
+  'dev-ui-review',
+  'dev-retro',
+  'node-ts',
+  'react',
+  'react-ui',
+  'go',
+  'python',
+  'harmony-arkts',
 ]
 
 /** 期望注册的 4 个 agent preset。 */

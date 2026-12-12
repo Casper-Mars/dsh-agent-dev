@@ -1,7 +1,7 @@
 /**
- * 包内资产自检（`pnpm verify:install`）：确认本包 `skills/` 下 17 个领域 Skill 的
- * `SKILL.md`、`dev-test-strategy/references/` 的 5 个测试栈文档与
- * `dev-review-strategy/references/` 的 5 个评审栈文档齐全且非空。
+ * 包内资产自检（`pnpm verify:install`）：确认本包 `skills/` 下 18 个领域 Skill 的
+ * `SKILL.md` 齐全且非空——12 个通用技能 + 6 个栈 skill（一个技术栈一份，
+ * 测试命令与评审要点合并在同一份正文里，没有第二层 references 路由）。
  *
  * 检查目标是**包内**资产，与是否安装到 profile 无关：未安装状态下也必须全 PASS。
  * 旧版的「安装目录」硬编码与 `--home` / 环境变量默认推导已随任务-05 删除；
@@ -16,41 +16,30 @@ import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
-/** 期望的 17 个领域 Skill（与 `src/domain.ts` 的 DEV_DOMAIN.skills 一致）。 */
+/** 期望的 18 个领域 Skill（与 `src/domain.ts` 的 DEV_DOMAIN.skills 一致）。 */
 export const EXPECTED_SKILLS = [
   'dev-environment',
   'dev-dispatch-contract',
   'dev-quality-gate',
   'dev-worktree-git',
-  'dev-test-strategy',
-  'dev-role-developer',
-  'dev-role-tester',
   'dev-implementation-plan',
   'dev-code-review',
   'dev-systematic-debugging',
   'dev-release',
   'dev-observability',
-  'dev-retro',
-  'dev-ui-review',
   'dev-ui-verify',
-  'dev-role-reviewer',
-  'dev-review-strategy',
+  'dev-ui-review',
+  'dev-retro',
+  'node-ts',
+  'react',
+  'react-ui',
+  'go',
+  'python',
+  'harmony-arkts',
 ]
 
-/** `dev-test-strategy/references/` 下期望的 5 个栈文档（文件名去掉 `.md`）。 */
-export const EXPECTED_REFERENCE_STACKS = ['go', 'harmony-arkts', 'node-ts', 'python', 'react']
-
-/**
- * `dev-review-strategy/references/` 下期望的 5 个评审栈文档。
- *
- * 同一组栈名，但目录与用途不同（评审细则 vs 测试命令）；`react-ui.md` 是专项指南，
- * 按既有约定不进检查项（只由 `tests/domain.spec.ts` 的白名单校验）。
- */
-export const EXPECTED_REVIEW_REFERENCE_STACKS = ['go', 'harmony-arkts', 'node-ts', 'python', 'react']
-
-/** 检查项总数：17 个 SKILL.md + 5 个测试栈 references + 5 个评审栈 references。 */
-export const EXPECTED_CHECK_COUNT =
-  EXPECTED_SKILLS.length + EXPECTED_REFERENCE_STACKS.length + EXPECTED_REVIEW_REFERENCE_STACKS.length
+/** 检查项总数：18 个 SKILL.md（栈 skill 也是普通 Skill，正文自带命令与判据）。 */
+export const EXPECTED_CHECK_COUNT = EXPECTED_SKILLS.length
 
 /** 目录存在性判断（环境错误 → 退出码 2 用）。 */
 const isDir = (target) => {
@@ -76,7 +65,7 @@ function check(kind, name, file) {
 }
 
 /**
- * 执行全部自检项（17 个 SKILL.md + 两组 references），不抛错、不写盘。
+ * 执行全部自检项（18 个 SKILL.md），不抛错、不写盘。
  *
  * @param {{ skillsRoot: string, source?: 'package' | 'assets' }} targets
  * @returns {{ skillsRoot: string, source: string, checks: object[], passed: number, failed: number, ok: boolean }}
@@ -85,15 +74,7 @@ export function verifyInstall({ skillsRoot, source = 'package' }) {
   if (typeof skillsRoot !== 'string' || skillsRoot === '') {
     throw new TypeError('verifyInstall 需要非空的 skillsRoot')
   }
-  const checks = [
-    ...EXPECTED_SKILLS.map((name) => check('skill', name, path.join(skillsRoot, name, 'SKILL.md'))),
-    ...EXPECTED_REFERENCE_STACKS.map((stack) =>
-      check('reference', stack, path.join(skillsRoot, 'dev-test-strategy', 'references', `${stack}.md`)),
-    ),
-    ...EXPECTED_REVIEW_REFERENCE_STACKS.map((stack) =>
-      check('reference', stack, path.join(skillsRoot, 'dev-review-strategy', 'references', `${stack}.md`)),
-    ),
-  ]
+  const checks = EXPECTED_SKILLS.map((name) => check('skill', name, path.join(skillsRoot, name, 'SKILL.md')))
   const passed = checks.filter((item) => item.ok).length
   return {
     skillsRoot,

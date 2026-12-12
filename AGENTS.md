@@ -11,8 +11,9 @@
   待办 / 子 agent 能力全部由 `cordis.patch.yml` 的 preset 组合 dsh 内置插件提供。
 - **零状态**：不写盘、不建资产目录、没有 bootstrap；领域 Skill 只从包内 `skills/` 读取并在运行时注册。
 - **只读 Skill**：0.2.0 起没有进化能力，Skill 正文不会被运行时改写。
-- **人设唯一来源**：`src/persona/LEADER.md`（正文原文），由 `src/persona.ts` 读取后以 `LEADER_PERSONA` 导出，再由插件注入 **depth 0 根会话**；
-  `preset-dev-leader` 不挂 persona。`dev-developer` / `dev-tester` 各用自己的 preset persona。
+- **两层模型**：角色只住 persona，技术栈一个栈一份 skill。Leader 人设唯一来源是 `src/persona/LEADER.md`（正文原文），
+  由 `src/persona.ts` 读取后以 `LEADER_PERSONA` 导出，再由插件注入 **depth 0 根会话**，`preset-dev-leader` 不挂 persona；
+  Developer / Tester / Reviewer 的人设是 `cordis.patch.yml` 里各自 preset 的 persona prefix。角色**不再有 skill**。
 - **环境基线**：dsh `>=0.2.1-rc.2 <0.3.0`（已验证 `0.2.1-rc.2` 与 `0.2.2-rc.1`）、Node ≥ `22.19.0`、pnpm ≥ `11.7.0`。
   兼容范围**唯一真源**是 `package.json` 的 `engines.dsh`：dsh 安装插件时读它，不满足直接拒绝安装。
 
@@ -21,11 +22,11 @@
 | 层 | 位置 | 性质 |
 |----|------|------|
 | 领域数据 | `src/domain.ts` | `DEV_DOMAIN`：Skill 元数据清单（name / description / dir）与版本 |
-| 人设 | `src/persona/LEADER.md` + `src/persona.ts` | Leader 行为规则正文（`.md`）+ 读取导出，注入主会话 |
+| 人设 | `src/persona/LEADER.md` + `src/persona.ts`（Leader）/ `cordis.patch.yml` 的三段 preset prefix（Developer / Tester / Reviewer） | 角色边界、自检维度、报告格式、禁止项全住这里 |
 | 插件行为 | `src/plugin.ts` | Skill 注册 / 原子回滚 / LIFO 反注册 / persona 生命周期 |
 | Skill 加载 | `src/firmware.ts` | 读 `SKILL.md`、解析 frontmatter、构造 `SkillRegistration` |
 | Skill 正文 | `skills/<name>/SKILL.md` | **唯一 Skill 源**，随包发布、只读 |
-| references | `skills/dev-test-strategy/references/`、`skills/dev-review-strategy/references/` | 两组同构的栈路由参考（测试命令 / 评审细则），目录不共用 |
+| 栈 skill | `skills/<stack>/SKILL.md`：`node-ts` / `react` / `react-ui` / `go` / `python` / `harmony-arkts` | 一个技术栈一份：检测信号、测试命令、通过口径、失败判据与评审要点同住一份正文；没有第二层 references |
 | 装配 | `cordis.patch.yml` | 领域插件 + 4 个 preset + 顶层 `tool-subagent` 覆盖 |
 
 **调度判断口径**（Leader 怎么组队）见 `src/persona/LEADER.md` 的「调度判断」（六问 + 默认保守 + 省略需论证）、
@@ -41,11 +42,11 @@
 |------|--------|----------|
 | `pnpm install` | 安装 devDependencies（本包无运行时依赖） | 退出码 0，生成 `node_modules/` |
 | `pnpm typecheck` | `tsc -p tsconfig.json --noEmit` | 退出码 0，无类型错误 |
-| `pnpm test` | `vitest run`，10 个 spec 文件 | **165 passed**、退出码 0 |
+| `pnpm test` | `vitest run`，10 个 spec 文件 | **190 passed**、退出码 0 |
 | `pnpm compat` | `scripts/dsh-compat.sh`：tarball 安装 → `--dump-config` 组合 → 冷启动探针 | 每个目标三层全 `PASS`、退出码 0 |
 | `pnpm build` | `clean` → `typecheck` → `tsc -p tsconfig.server.json` → `copy-assets.mjs` | 退出码 0，产出 `dist-server/index.js`、`dist-server/cordis.patch.yml` 与 `dist-server/persona/LEADER.md` |
-| `pnpm verify:install` | 校验包内全部 `SKILL.md` + 两组 references | 27 行 `PASS`、退出码 0；有 `FAIL` 退出码 1；参数 / 环境错误退出码 2 |
-| `npm pack --dry-run` | 检查发布内容 | 共 59 个文件，含 `skills/` 32 个文件、`cordis.patch.yml`、`dist-server/cordis.patch.yml`、`dist-server/persona/LEADER.md`、`scripts/verify-install.mjs`；不含 `templates/`、`src/`、`tests/`、`node_modules/` |
+| `pnpm verify:install` | 校验包内 18 个 `SKILL.md`（12 个通用技能 + 6 个栈 skill） | 18 行 `PASS`、退出码 0；有 `FAIL` 退出码 1；参数 / 环境错误退出码 2 |
+| `npm pack --dry-run` | 检查发布内容 | 共 48 个文件，含 `skills/` 21 个文件、`cordis.patch.yml`、`dist-server/cordis.patch.yml`、`dist-server/persona/LEADER.md`、`scripts/verify-install.mjs`；不含 `templates/`、`src/`、`tests/`、`node_modules/` |
 
 `pnpm test` 不带 `--passWithNoTests`：一个用例都没跑会直接失败，不会静默通过。
 
@@ -59,18 +60,18 @@
 | `src/index.ts` | 包入口，re-export 插件三要素与 `DEV_DOMAIN` | 只做 re-export |
 | `src/plugin.ts` | Cordis 插件：`name` / `inject` / `apply`；注册全部 Skill、depth 0 注入 persona | `name` / `inject` 必须与 `cordis.patch.yml` 逐项一致 |
 | `src/domain.ts` | `DEV_DOMAIN`：Skill 元数据与 `version` | `version` 随领域契约变更递增，**不与 `package.json` 强制同步**（后者管发版）；`dir` 由 `import.meta.url` 推导，不手拼 |
-| `src/assets-reviewer.ts` | preset 层插件：Reviewer 的角色 Skill（含引用式共用的 `dev-code-review`） | 清单在 `src/assets.ts` 的 `REVIEWER_SKILLS`，与 `cordis.patch.yml` 的插件 id 一致 |
+| `src/assets-reviewer.ts` | preset 层插件：Reviewer 的技能面（引用式共用的 `dev-code-review` + 六个栈 skill + 环境） | 清单在 `src/assets.ts` 的 `REVIEWER_SKILLS`，与 `cordis.patch.yml` 的插件 id 一致 |
 | `src/persona.ts` | 读 `src/persona/LEADER.md` 导出 `LEADER_PERSONA` | 只改文案（改 `.md`），不改导出名；正文以 `# Dev Leader` 开头 |
 | `src/persona/LEADER.md` | Leader 全部行为规则正文原文 | 一整块 markdown，行尾 LF、不留尾部空行；构建时由 `copy-assets.mjs` 复制进 `dist-server/` |
 | `src/firmware.ts` | `SKILL.md` 读取 / frontmatter 解析 / `buildFirmwareSkillRegistration` | 只解析 `name` / `description` / `whenToUse`；保持可单测、无副作用 |
-| `skills/` | 只读 Skill（含 `dev-test-strategy/references/` 与 `dev-review-strategy/references/`） | **唯一 Skill 源**；不新增 `templates/`，不做种子同步 |
-| `scripts/verify-install.mjs` | 27 项包内自检 | `EXPECTED_SKILLS` / `EXPECTED_REFERENCE_STACKS` / `EXPECTED_REVIEW_REFERENCE_STACKS` 是检查清单真源 |
+| `skills/` | 只读 Skill：12 个通用技能 + 6 个栈 skill（栈 skill 自带「## 检测信号（什么时候读我）」首节） | **唯一 Skill 源**；不新增 `templates/`，不做种子同步；栈内容不再有第二层 references |
+| `scripts/verify-install.mjs` | 18 项包内自检（每个 `SKILL.md` 一项） | `EXPECTED_SKILLS` 是检查清单真源，与 `src/domain.ts` 的 `DEV_DOMAIN.skills` 逐项一致 |
 | `scripts/copy-assets.mjs` | 把 `cordis.patch.yml` 复制进 `dist-server/` | 不要再引入 `templates/` / seeds 逻辑 |
 | `scripts/dsh-compat.sh` | 兼容性三层校验：安装准入 → patch 组合 → 冷启动探针 | 只读外部 dsh 版本，不改本仓库；临时目录用 `mktemp -d` 并清理 |
 | `scripts/compat-probe.mjs` | 冷启动探针：断言 Skill 清单 / 4 preset / 默认 preset | 顶层不得有副作用（被 `tests/compat-probe.spec.ts` 导入）；清单与 `verify-install.mjs` 保持一致 |
 | `scripts/dsh-versions.mjs` | 解析 npm `latest` / `next`，产出 CI matrix | 不判断版本是否满足范围，交给 dsh 安装准入 |
 | `.github/workflows/dsh-compat.yml` | push/PR main + 每日巡检 + 手动触发的兼容性校验 | `latest` 阻塞、`next` 仅提示；定时/手动失败自动开 issue，恢复后自动关；改动需保持 `quality` / `compat` / `report` 三段 |
-| `tests/` | domain / plugin / patch / firmware-registration / verify-install / compat-probe / reviewer-skill / review-gate / dispatch-tuning / knowledge-layering | 改契约或数量必须同步断言；`reviewer-skill.spec.ts` 只机检「引用不复制」与角色边界；`dispatch-tuning.spec.ts` 守调度判断的 9 条地板；`knowledge-layering.spec.ts` 守「按栈命令只有 ref 一份正文」（角色层零命令指纹、路由必须给、段落级零重叠、ref 必须存在、persona 预算、人设不点名面外 Skill） |
+| `tests/` | domain / plugin / patch / firmware-registration / verify-install / compat-probe / reviewer-skill / review-gate / dispatch-tuning / knowledge-layering | 改契约或数量必须同步断言；`reviewer-skill.spec.ts` 只机检「引用不复制」与角色边界；`dispatch-tuning.spec.ts` 守调度判断的 9 条地板；`knowledge-layering.spec.ts` 守两层模型（人设层零按栈命令、每栈 skill 含本栈命令且不混栈、人设必须给路由、段落级零重叠、persona 预算、人设不点名面外 Skill） |
 | `cordis.patch.yml` | bundle patch：`dev-domain` + 4 个 preset + 顶层 `tool-subagent` | 改 preset / 默认值必须跑测试并装一次核对；两处 `allowedAgentPresets` 与两处 `agentPreset` 必须同时改 |
 
 ## 4. 硬规则（违反即返工）
@@ -104,26 +105,30 @@
 
 1. 直接改 `skills/<name>/SKILL.md`（真源只有这一份）；
 2. 保持 frontmatter 三字段、`name` = 目录名；
-3. `pnpm test`（`tests/domain.spec.ts` 会校验 frontmatter、目录集合与 references 路由）。
+3. 栈 skill 的「## 检测信号（什么时候读我）」必须是首节，且命令指纹留在本栈 skill 里（不混栈）；
+4. `pnpm test`（`tests/domain.spec.ts` 校验 frontmatter 与目录集合，`tests/knowledge-layering.spec.ts` 校验「每栈 skill 含本栈命令」）。
 
-### 配方 B：新增 / 修改 references
+### 配方 B：改一个栈 skill 的按栈内容
 
-1. 在 `skills/dev-test-strategy/references/<stack>.md`（测试命令）或 `skills/dev-review-strategy/references/<stack>.md`（评审细则）新增或修改；
-2. 同步 `scripts/verify-install.mjs` 的 `EXPECTED_REFERENCE_STACKS` / `EXPECTED_REVIEW_REFERENCE_STACKS`（检查项总数随之变化）；
-3. 同步数量与清单断言：`tests/verify-install.spec.ts` 的 `toHaveLength(5)` / `toBe(27)` /
-   `toHaveLength(26)`（缺 1 项时剩余 PASS 数）与 `tests/domain.spec.ts` 的两组 references 数量 `5`；
-4. 同步 README 的目录树、Skill 表与「27/27」说明；
-5. `pnpm typecheck && pnpm test && pnpm verify:install`。
+1. 直接改 `skills/<stack>/SKILL.md`（测试命令 → 「测试」「通过口径」「失败判据」节；评审关注点 → 「评审要点」节）；
+2. 命令指纹变了就同步 `tests/knowledge-layering.spec.ts` 的 `STACK_FINGERPRINTS`（`own` 与 `foreign` 两侧都要核）；
+3. 人设里只留一行路由（判栈依据 + `STACK=… SKILL=… DETECT=…`），**不许**把命令正文搬进 `cordis.patch.yml` 的 prefix；
+4. `pnpm typecheck && pnpm test && pnpm verify:install`。
 
 ### 配方 C：新增一个 Skill
 
-1. 新建 `skills/<new-name>/SKILL.md`（frontmatter 三字段，`name` = 目录名）；
+先分清是哪一类——**角色内容不许做成 Skill**（角色住 persona），只有「跨角色复用的方法/规程」或「一个新的技术栈」才建 Skill：
+
+1. 新建 `skills/<new-name>/SKILL.md`（frontmatter 三字段，`name` = 目录名；栈 skill 的首节必须是「## 检测信号（什么时候读我）」）；
 2. 在 `src/domain.ts` 的 `DEV_DOMAIN.skills` 增加 `skill('<new-name>', '<description>')`；
-3. 同步 `scripts/verify-install.mjs` 的 `EXPECTED_SKILLS`；
-4. 同步测试断言：`tests/domain.spec.ts` 的 Skill 名单断言与 `tests/verify-install.spec.ts` 的
-   `EXPECTED_SKILLS` 长度 / `toBe(27)` / `toHaveLength(26)`；
-5. 同步 README 的 Skill 表、目录树与自检条数；
-6. `pnpm typecheck && pnpm test && pnpm build && pnpm verify:install`。
+3. 同步 `scripts/verify-install.mjs` 的 `EXPECTED_SKILLS`（检查项数 = 该清单长度）与 `scripts/compat-probe.mjs` 的同名清单；
+4. 决定它进哪几个 preset：`src/assets.ts` 的 `LEADER_SKILLS` / `DEVELOPER_SKILLS` / `TESTER_SKILLS` / `REVIEWER_SKILLS`
+   （栈 skill 属于 `STACK_SKILLS`，三个子 agent 全拿，Leader 不拿；非栈技能按角色要不要看见挂，
+   例如 `dev-quality-gate` 同时挂 Leader / Developer / Tester——通用测试原则住在那份正文里）；
+5. 同步测试断言：`tests/domain.spec.ts` 的名单与数量、`tests/verify-install.spec.ts` 的 `toHaveLength(18)` / `toBe(18)`、
+   `tests/knowledge-layering.spec.ts` 的 `STACK_SKILLS` 与指纹表（若是栈 skill 还要加 `cordis.patch.yml` 三段 prefix 的判栈清单）；
+6. 同步 README 的 Skill 表、目录树与自检条数；
+7. `pnpm typecheck && pnpm test && pnpm build && pnpm verify:install`。
 
 ### 配方 D：改 preset / 默认 preset
 
@@ -139,18 +144,19 @@
 
 每个 Skill 至少要包含：
 
-1. `## 触发条件`：什么情况下必须读它（`whenToUse` 与它同义，可二者取一）；
-2. 流程或细则节：**流程由 persona 承载**（Leader 看 `LEADER_PERSONA`，子 agent 看各自 preset persona），
-   Skill 只写角色边界、判据与证据格式；**按栈命令只在 `references/<stack>.md`，Skill 与 persona 只写一行路由**，不写命令正文。
+1. `## 触发条件`：什么情况下必须读它（`whenToUse` 与它同义，可二者取一）；栈 skill 的首节固定是
+   `## 检测信号（什么时候读我）`，把本栈的判栈依据写在里面；
+2. 流程或细则节：**流程与角色边界由 persona 承载**（Leader 看 `LEADER_PERSONA`，子 agent 看各自 preset persona），
+   Skill 只写跨角色复用的方法、判据与证据格式；**按栈命令只在 `skills/<stack>/SKILL.md`，persona 只写一行路由 + 判栈依据**，不写命令正文。
 
 `## 禁止项` / `## 检查清单` 按 Skill 类型取舍：规则型 Skill（派发契约、质量闸门、角色细则、复盘）
 必须写；操作型 Skill（`dev-environment`）除「禁止项」「检查清单」外还可用「常见故障与处置」等小节补充判据，不强制凑标题。
 
 写作要求：
 
-- 写**具体命令的路径**、阈值、字段名（**按栈**命令正文在 `references/<stack>.md`，不在这里），
+- 写**具体命令的路径**、阈值、字段名（**按栈**命令正文在 `skills/<stack>/SKILL.md`，通用技能里不复制它们），
   禁止「注意质量」「符合规范」「按最佳实践」这类无法判定的抽象话；
-- 引用 references 时必须能落到真实文件（`references/<stack>.md` 必须存在）；
+- 引用栈 skill 时必须能落到真实文件（`skills/<stack>/SKILL.md` 必须存在）；
 - 阈值用表格或列表给出数值，不用「小 / 大 / 简单」描述；
 - 角色边界写清楚「做什么 / 不做什么」，不要让子 agent 自行推断；
 - 中文正文，结论先行，不写营销文案。
@@ -165,12 +171,12 @@
 
 ## 8. 常见坑
 
-1. **Skill 不会自动加载**：派发卡片必须点名角色 Skill（Developer：`dev-role-developer` +
-   `dev-test-strategy`；Tester：`dev-role-tester` + `dev-test-strategy`），并要求回报
-   `STACK=… REF=… DETECT=…`。只写「按规范执行」等于没有约束。
+1. **Skill 不会自动加载**：派发卡片必须写「按栈加载栈 skill」（Developer / Tester：
+   `dev-environment` + 按栈加载的栈 skill；Reviewer：按栈加载的栈 skill），并要求回报
+   `STACK=… SKILL=… DETECT=…`。只写「按规范执行」等于没有约束。
 2. **`link:` 安装不会替你 build**：profile 的 `main` 指向 `dist-server/index.js`，改完源码必须
    `pnpm build`，否则加载的还是旧产物。
-3. **`pnpm test` 的判据是用例数**：成功看 **165 passed**，不要只贴退出码；无 `--passWithNoTests` 后
+3. **`pnpm test` 的判据是用例数**：成功看 **190 passed**，不要只贴退出码；无 `--passWithNoTests` 后
    空跑会失败，但用例被误删仍可能「少而绿」，改动测试时要核对数量。
 4. **`$DSH_HOME` 与 workspace 别混**：`verify:install` 只认包内 `skills/`（或显式 `--assets`），
    不会去读 `$DSH_HOME` 下的旧资产目录。
@@ -182,12 +188,12 @@
 ## 9. 交付前检查清单
 
 - [ ] `pnpm typecheck` → exit 0
-- [ ] `pnpm test` → exit 0，且 **165 passed**（数量随改动更新时，以真实输出为准）
+- [ ] `pnpm test` → exit 0，且 **190 passed**（数量随改动更新时，以真实输出为准）
 - [ ] `pnpm build` → exit 0，`dist-server/index.js`、`dist-server/cordis.patch.yml` 与 `dist-server/persona/LEADER.md` 存在
-- [ ] `pnpm verify:install` → 27/27 PASS、exit 0
+- [ ] `pnpm verify:install` → 18/18 PASS、exit 0
 - [ ] `npm pack --dry-run` → 清单符合第 2 节断言，无 `templates/` / `src/` / `tests/`
 - [ ] 涉及项目路径时：项目在 `<workspace>/projects/<repo>`，worktree 在 `<workspace>/projects/.worktrees/` 下
-- [ ] 改过 Skill / references 时：`src/domain.ts`、`verify-install.mjs` 清单、测试断言、README 已同步
+- [ ] 改过 Skill 清单 / 栈 skill 时：`src/domain.ts`、`verify-install.mjs` 与 `compat-probe.mjs` 清单、测试断言、README 已同步
 - [ ] 派发卡内不写按栈命令（本仓库没有卡片语料，机检只能扫文档、属空转，因此这条由人守，不默认它成立）
 - [ ] `git diff --stat` 无越界改动、无临时文件、无构建产物
 - [ ] 文档与实现一致：README / AGENTS.md 里引用的路径与命令都真实存在
@@ -200,9 +206,9 @@
 
 - 默认 preset 或 preset 的工具面；
 - `package.json` 的脚本 / 版本 / `files`；
-- Skill / references **清单**变化（清单真源是 `src/domain.ts` 与 `scripts/verify-install.mjs`）：
-  同步测试断言与自检脚本；**文档不写 Skill / references 的描述性数量**；
-  **判据性数字（用例数 `165 passed`、自检 `27/27`）仍须随真实输出回填**；
+- Skill **清单**变化（清单真源是 `src/domain.ts` 与 `scripts/verify-install.mjs`）：
+  同步测试断言与自检脚本；**文档不写 Skill 的描述性数量**；
+  **判据性数字（用例数 `190 passed`、自检 `18/18`）仍须随真实输出回填**；
 - 插件行为（Skill 注册、persona 注入、降级语义）；
 - 安装方式或 `DSH_HOME` 路径约定。
 
