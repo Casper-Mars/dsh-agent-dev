@@ -72,10 +72,11 @@ whenToUse: 准备调用 subagent 派发任务之前，或收到子 agent 回报�
    通用红线不抄（「不提交 dist/」「不 git add .」这类见 `dev-role-*`）；禁止改 src/ tests/；frontmatter 只允许单行 key: value。
    本卡省略了哪项能力（目录里的名字）+ 替代证据 + 失败信号谁在看；不省略就写「无省略」
 8. 相关关键词与 Skill（必填门禁）：
-   - 子 agent 开工第一件事：`skill` 加载 <角色 Skill 清单>，然后 `read references/<stack>.md`
-     并回报 `STACK=… REF=… DETECT=…`
+   - 子 agent 开工第一件事：`skill` 加载 <角色 Skill 清单>，然后按 `dev-test-strategy` 的检测表判栈，
+     读 `references/<stack>.md`，首条回报输出 `STACK=<栈> REF=references/<stack>.md DETECT=<命中的清单文件>`
    - 派 Developer：`dev-role-developer` + `dev-test-strategy`
    - 派 Tester：`dev-role-tester` + `dev-test-strategy`
+   - 本条卡不写具体命令：命令只从 REF 复制（写进卡片的命令会让「是否真读了 ref」无法观测）
    - 关键词：Wiki 检索「Skill 写作规范 / 派发契约」
 9. 交付格式：项目分支 + 本任务 commit hash + **任务 PR 链接（base=项目分支）** + diff 范围 <基线>..<commit>；
    证据按 §2.1 分级由 Developer 选（默认 L0/L1；要求 L2 时在本项写理由）；未覆盖项与风险。
@@ -98,9 +99,11 @@ whenToUse: 准备调用 subagent 派发任务之前，或收到子 agent 回报�
 - 卡片里不得出现「背景」「范围」「不做」三段的整段摘录；也不得要求子 agent 调工具去取任务正文（不做跨层引用）。
 - 第 7 项只写本卡特有约束：可改哪些文件、授权边界（可 push task 分支 / 可开任务 PR）；
   「不提交 dist/」「不 git add .」「不 push --force」这类通用红线不抄，由 `dev-role-*` 约束。
-- 第 8 项是**派发门禁**，不是备注：必须写出角色 Skill 清单与路由回报要求，原样成句：
-  「子 agent 开工第一件事：`skill` 加载 <清单>，然后 `read references/<stack>.md` 并回报
-  `STACK=… REF=… DETECT=…`」。
+- 第 8 项是**派发门禁**，不是备注：必须写出角色 Skill 清单 + 路由声明 + 三锚点，原样成句：
+  「子 agent 开工第一件事：`skill` 加载 <清单>，然后按 `dev-test-strategy` 的检测表判栈，
+  读 `references/<stack>.md`，首条回报输出 `STACK=… REF=… DETECT=…`」。
+- **三锚点缺一即卡片不合格**：`STACK` / `REF` / `DETECT` 的值域、形态与核对动作见 §2.3；
+  写成自由文本、绝对路径、或 `STACK=unknown` 却没把 `REF` 写成 `none`，都按不合格处理。
 - 第 8 项写「无」「无 Skill」或留空 = **卡片不合格，禁止派发**（角色规范只有在被加载后才生效，
   不写进卡片就等于没有约束）。
 - UI 任务缺第 11 / 12 项（`design_ref`、状态清单）= 卡片不合格，禁止派发；验收按 `dev-ui-review` 执行。
@@ -133,6 +136,26 @@ whenToUse: 准备调用 subagent 派发任务之前，或收到子 agent 回报�
 - 三视口（desktop / tablet / mobile）只在「响应式专项卡」里做；其它卡默认桌面单视口。
 - 一张卡最多 6 条行为项；超过即拆卡。
 - 拆分按「可独立验收」切，不按「能一次写完」切。
+
+### 2.3 路由三锚点（`STACK` / `REF` / `DETECT`）
+
+第 8 项要求子 agent 在**开工首条**回报里给出三锚点。下表的合法值域与核对动作是硬要求：Leader 一次只读核对就能判定，不做测量装置、不重跑门禁。
+
+| 字段 | 合法值域 | 形态要求 | Leader 核对动作 |
+|------|----------|----------|------------------|
+| `STACK` | `harmony-arkts` / `go` / `python` / `react` / `node-ts` / `unknown` | 只用这 6 个词，不写自由文本 | 与 `skills/dev-test-strategy/references/` 的文件名集合比对 |
+| `REF` | `references/<stack>.md`（`<stack>` 与 `STACK` 对应）；或 `none`（**仅** `STACK=unknown` 时合法） | 相对路径，不写绝对路径、不写包根 | `ls <包根>/skills/dev-test-strategy/references/<stack>.md` |
+| `DETECT` | 目标仓库内**真实存在**的清单文件，写**相对仓库根**的路径（如 `services/api/go.mod`） | 多栈仓库写本次 diff 落点目录下的那个，不写仓库根 | 在目标仓库 `ls <DETECT>` |
+| `SKILL_TOOL`（可选第四字段） | `absent` | 只在没有 `skill` 工具时追加 | 有该字段时按 `dev-role-developer`「ref 路由」的兜底路径核对 |
+
+两条形态约束：
+
+- **时点**：三锚点必须出现在**开工首条**回报（进度消息）里，不是交付时补的。交付时才补的锚点视为事后编造，按未路由处理。
+- **可回溯**：回执正文里至少一条命令能在对应 `REF` 里 `grep -F` 命中原文。命中不了的命令视为凭记忆写的。
+
+**`unknown` 形态为什么必须存在**：`dev-test-strategy` 的「未识别栈的兜底」要求走 README / Makefile / CI 三选一，
+但三锚点原本假设总有 ref 可指。不给 `STACK=unknown REF=none` 这个合法出口，子 agent 只能编一个栈名。
+兜底路径下的回报口径：`STACK=unknown REF=none DETECT=<CI 或自述文件路径>`，另加一句「无自动化测试基线」。
 
 ### 3. 调用方式：一卡一会话
 
@@ -273,6 +296,8 @@ DISPATCH=面:src,skills｜省略:结构评审｜替代:pnpm test:exit0+tests/dis
 - 禁止**无替代证据**地省略独立证据；省略必须留痕（`DISPATCH=` 轨迹行），没有轨迹行视为没省。
 - 禁止在子 agent 回报「完成」后直接交付（评审归 `dev-reviewer`，Leader 自己不评、不做六查）：先按「能力与代价」确认证据齐或省略已论证。
 - 禁止卡片第 8 项写「无 Skill」/留空；编码与测试类任务必须写角色 Skill 清单 + 路由声明要求。
+- 禁止在卡片内写按栈命令（`pnpm install …` / `go test ./...` 这类）：命令只从 REF 复制，
+  写进卡片就让「是否真读了 ref」无法观测。
 - 禁止要求「每条 AC 一条脚本 / 一个断言」——那是在逼子 agent 先造测量装置。
 - 禁止在卡片里点名验证手段（指定某个截图脚本、要求把断言/截图脚本写进仓库）。
 - 禁止在工具参数里内联长脚本（heredoc / `node -e` / 多行 JSON > 20 行）；先 `write` 落文件再执行。
@@ -345,6 +370,9 @@ DISPATCH=面:src,skills｜省略:结构评审｜替代:pnpm test:exit0+tests/dis
 - [ ] 交付格式写明项目分支 + 任务 commit + **任务 PR 链接** + 命令退出码 + 未覆盖项
 - [ ] 第 8 项已写角色 Skill + `dev-test-strategy` 清单，且带 `STACK=… REF=… DETECT=…` 路由回报要求
       （未写 = 卡片不合格，不派发）
+- [ ] 锚点可核对之一：`ls <包根>/skills/dev-test-strategy/references/<stack>.md` 能命中
+      （`STACK=unknown` 时 `REF` 必须是 `none`，不做此检查）
+- [ ] 锚点可核对之二：在目标仓库里 `ls <DETECT>` 能命中，且 `DETECT` 是相对仓库根的路径、不是仓库根
 - [ ] 第 10 项 `delivery_mode` 已确认（`workspace` 时写明 Tester 的取物方式）
 - [ ] `agent_preset` 与任务类型匹配，`cwd` 指向 worktree
 - [ ] 只装了一个可独立验收的任务
@@ -355,6 +383,7 @@ DISPATCH=面:src,skills｜省略:结构评审｜替代:pnpm test:exit0+tests/dis
 - [ ] `git status` / `git diff --stat` 已看，改动在允许范围内
 - [ ] 交付物含任务 PR 链接且 base 是项目分支；只给本地 commit 不算交付（除非 `GIT_WRITE_BLOCKED` 已登记）
 - [ ] 命令与退出码齐全，关键一条已复现
-- [ ] 回报里有 `STACK=… REF=… DETECT=…` 与复制自 ref 的命令；只有「我看了 Skill」不算
+- [ ] 回报**首条**里就有 `STACK=… REF=… DETECT=…`：交付时才补的锚点按未路由处理，只有「我看了 Skill」不算
+- [ ] 可回溯判据：回执里至少一条命令能在对应 `REF` 里 `grep -F` 命中原文；一条都命中不了 = 凭记忆写的，打回
 - [ ] 未覆盖项与风险已列出，没有「应该没问题」
 - [ ] 已决定下一步：派 reviewer / 进 Tester / 打回 / 升级给用户

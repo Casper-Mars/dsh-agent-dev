@@ -187,6 +187,7 @@
 - [ ] `npm pack --dry-run` → 清单符合第 2 节断言，无 `templates/` / `src/` / `tests/`
 - [ ] 涉及项目路径时：项目在 `<workspace>/projects/<repo>`，worktree 在 `<workspace>/projects/.worktrees/` 下
 - [ ] 改过 Skill / references 时：`src/domain.ts`、`verify-install.mjs` 清单、测试断言、README 已同步
+- [ ] 派发卡内不写按栈命令（本仓库没有卡片语料，机检只能扫文档、属空转，因此这条由人守，不默认它成立）
 - [ ] `git diff --stat` 无越界改动、无临时文件、无构建产物
 - [ ] 文档与实现一致：README / AGENTS.md 里引用的路径与命令都真实存在
 - [ ] 未 push、未改其它仓库
