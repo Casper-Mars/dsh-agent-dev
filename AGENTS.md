@@ -44,7 +44,7 @@
 | `pnpm test` | `vitest run`，10 个 spec 文件 | **165 passed**、退出码 0 |
 | `pnpm compat` | `scripts/dsh-compat.sh`：tarball 安装 → `--dump-config` 组合 → 冷启动探针 | 每个目标三层全 `PASS`、退出码 0 |
 | `pnpm build` | `clean` → `typecheck` → `tsc -p tsconfig.server.json` → `copy-assets.mjs` | 退出码 0，产出 `dist-server/index.js`、`dist-server/cordis.patch.yml` 与 `dist-server/persona/LEADER.md` |
-| `pnpm verify:install` | 校验包内全部 `SKILL.md` + 两组 references（5 + 5） | 27 行 `PASS`、退出码 0；有 `FAIL` 退出码 1；参数 / 环境错误退出码 2 |
+| `pnpm verify:install` | 校验包内全部 `SKILL.md` + 两组 references | 27 行 `PASS`、退出码 0；有 `FAIL` 退出码 1；参数 / 环境错误退出码 2 |
 | `npm pack --dry-run` | 检查发布内容 | 共 59 个文件，含 `skills/` 32 个文件、`cordis.patch.yml`、`dist-server/cordis.patch.yml`、`dist-server/persona/LEADER.md`、`scripts/verify-install.mjs`；不含 `templates/`、`src/`、`tests/`、`node_modules/` |
 
 `pnpm test` 不带 `--passWithNoTests`：一个用例都没跑会直接失败，不会静默通过。
@@ -148,7 +148,7 @@
 
 写作要求：
 
-- 写**具体命令的路径**、阈值、字段名（命令正文在 `references/<stack>.md`，不在这里），
+- 写**具体命令的路径**、阈值、字段名（**按栈**命令正文在 `references/<stack>.md`，不在这里），
   禁止「注意质量」「符合规范」「按最佳实践」这类无法判定的抽象话；
 - 引用 references 时必须能落到真实文件（`references/<stack>.md` 必须存在）；
 - 阈值用表格或列表给出数值，不用「小 / 大 / 简单」描述；
@@ -201,7 +201,8 @@
 - 默认 preset 或 preset 的工具面；
 - `package.json` 的脚本 / 版本 / `files`；
 - Skill / references **清单**变化（清单真源是 `src/domain.ts` 与 `scripts/verify-install.mjs`）：
-  同步测试断言与自检脚本；**文档不写数量，因此不因数量变化而改文档**；
+  同步测试断言与自检脚本；**文档不写 Skill / references 的描述性数量**；
+  **判据性数字（用例数 `165 passed`、自检 `27/27`）仍须随真实输出回填**；
 - 插件行为（Skill 注册、persona 注入、降级语义）；
 - 安装方式或 `DSH_HOME` 路径约定。
 
