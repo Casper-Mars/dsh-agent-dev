@@ -45,7 +45,7 @@
           - id: echuan-tools
             name: '@casper-mars/dsh-echuan/tools/leader'
           - id: task-tools
-            name: dsh-agent-base/tools/task-readonly
+            name: '@casper-mars/dsh-agent-base/tools/task-readonly'
           - id: tool-fs
             name: '@deepseek-ai/dsh-tool-fs'
           - id: tool-bash
@@ -63,7 +63,7 @@
           # Caddy 反代与预览容器（一个项目 22 次调用、2 轮失败重试）。
           # 但只限「自己看一眼」；代码评审归 dev-reviewer，完整取证仍由 Developer / Tester 做，Leader 不搭预览链路。
           - id: browser-leader
-            name: dsh-browser-native
+            name: '@casper-mars/dsh-browser-native'
             config:
               screenshotDir: .shots
           # 【子 agent 兜底路径】与 agent-preset-registry.default（主会话）无关：
@@ -230,7 +230,7 @@
               allowParallelInProgress: false
           # 浏览器工具：视口模拟 + 截图取证（cdpUrl 走环境变量 DSH_BROWSER_CDP_URL）
           - id: browser-dev
-            name: dsh-browser-native
+            name: '@casper-mars/dsh-browser-native'
             config:
               screenshotDir: .shots
           # 上下文压缩：dsh-web-app 已把宿主层的 compaction-basic / command-compact 关闭，
@@ -377,7 +377,7 @@
               allowParallelInProgress: false
           # 浏览器工具：复核时自行取证（cdpUrl 走环境变量 DSH_BROWSER_CDP_URL）
           - id: browser-tester
-            name: dsh-browser-native
+            name: '@casper-mars/dsh-browser-native'
             config:
               screenshotDir: .shots
           # 上下文压缩：dsh-web-app 已把宿主层的 compaction-basic / command-compact 关闭，

@@ -117,7 +117,7 @@ describe('主会话工具面扩展', () => {
     const config = byId('preset-dev-leader').config as {
       plugins: Array<{ id: string; name: string; config?: Record<string, unknown> }>
     }
-    const browser = config.plugins.find((plugin) => plugin.name === 'dsh-browser-native')
+    const browser = config.plugins.find((plugin) => plugin.name === '@casper-mars/dsh-browser-native')
     expect(browser, 'dev-leader 缺少 dsh-browser-native').toBeDefined()
     expect(browser?.config).toEqual({ screenshotDir: '.shots' })
   })
@@ -265,7 +265,7 @@ describe('工具面 preset 化', () => {
   it('dev-leader 挂 echuan leader + core task-readonly', () => {
     const names = presetPluginNames('preset-dev-leader')
     expect(names).toContain('@casper-mars/dsh-echuan/tools/leader')
-    expect(names).toContain('dsh-agent-base/tools/task-readonly')
+    expect(names).toContain('@casper-mars/dsh-agent-base/tools/task-readonly')
   })
 
   it('dev-developer / dev-tester / dev-reviewer 只挂 echuan readonly，且不挂任何 core task-*', () => {
@@ -273,7 +273,7 @@ describe('工具面 preset 化', () => {
       const names = presetPluginNames(id)
       expect(names).toContain('@casper-mars/dsh-echuan/tools/readonly')
       expect(names.filter(name => name.startsWith('@casper-mars/dsh-echuan/'))).toEqual(['@casper-mars/dsh-echuan/tools/readonly'])
-      expect(names.some(name => name.startsWith('dsh-agent-base/tools/task-'))).toBe(false)
+      expect(names.some(name => name.startsWith('@casper-mars/dsh-agent-base/tools/task-'))).toBe(false)
     }
   })
 })
