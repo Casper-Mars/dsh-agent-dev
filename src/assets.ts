@@ -75,8 +75,8 @@ export const TESTER_SKILLS = [
  *
  * `dev-code-review` 是**引用式共用**：一份评审维度只有一份正文，Developer 自审与
  * Reviewer 评审读同一份，避免两套规则漂移。栈 skill 也拿全：每个栈的「评审要点」节
- * 就住在栈 skill 里。不拿 `dev-quality-gate`（那是 Leader 的门禁技能，reviewer 不判
- * 验收），也不拿 `dev-ui-review` / `dev-ui-verify`（会把 reviewer 推向行为验收，与 Tester
+ * 就住在栈 skill 里。不拿 `dev-quality-gate`（它已挂给 Leader / Developer / Tester，Reviewer 只做评审、
+ * 不做验收），也不拿 `dev-ui-review` / `dev-ui-verify`（会把 reviewer 推向行为验收，与 Tester
  * 重复）——但 `react-ui` 例外：它同时承载组件契约与可访问性的评审关注点。
  */
 export const REVIEWER_SKILLS = [

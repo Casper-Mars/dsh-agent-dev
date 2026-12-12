@@ -135,5 +135,3 @@ whenToUse: 改动落在组件 / 样式 / 设计契约（tsx、jsx、vue、css、
 4. 动画与 `prefers-reduced-motion` 冲突；
 5. 在组件里直接读 `localStorage`，SSR 下报错。
 
-依据说明：基线两份 react-ui 参考里，测试侧那份没有「常见坑」节（它有的是本文末尾的「已知限制」），
-所以本节的 5 条全部来自评审侧那份的常见坑，未新增未经基线确认的条目。

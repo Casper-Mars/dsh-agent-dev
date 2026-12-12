@@ -114,9 +114,13 @@ describe('评审门禁：major 与 blocked 同权打回', () => {
     const others = collectPrefixes(parse(readFileSync(path.join(REPO_ROOT, 'cordis.patch.yml'), 'utf8')) as unknown)
       .filter((prefix) => !prefix.includes('你是 Reviewer 子 agent'))
     expect(others.length).toBeGreaterThan(0)
-    // Developer / Tester 段不该出现打回判据正文：它只属于评审结论。
+    // 收窄到「打回判据的整句」（同一句里同时点名 major 与打回 Developer），
+    // 不禁单个词：Tester / Developer 段合理引用判据时不该误红。
     for (const prefix of others) {
-      expect(normalize(prefix)).not.toContain('存在任一 major')
+      const gateSentences = normalize(prefix)
+        .split('\n')
+        .filter((line) => line.includes('存在任一 major') && line.includes('打回 Developer'))
+      expect(gateSentences, `非 Reviewer 段出现了打回判据整句：${gateSentences.join(' | ')}`).toEqual([])
     }
   })
 
