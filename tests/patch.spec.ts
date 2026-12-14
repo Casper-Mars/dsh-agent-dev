@@ -172,14 +172,17 @@ describe('人设承载角色 + 栈 skill 承载按栈内容', () => {
   /** 六个栈 skill 名：判栈后由子 agent 自己加载的那一组。 */
   const STACK_SKILL_NAMES = ['node-ts', 'react', 'react-ui', 'go', 'python', 'harmony-arkts']
 
-  it.each(SIDES)('%s 的人设写明「按栈加载栈 skill」与三锚点', (_id, _side) => {
+  it.each(SIDES)('%s 的人设不再给能力路由（无锚点 / 无按栈加载 / 不点名栈 skill）', (_id) => {
     const prefix = prefixOf(_id)
-    expect(prefix).toContain('STACK=')
-    expect(prefix).toContain('SKILL=')
-    expect(prefix).toContain('DETECT=')
-    // 判据是「按栈加载栈 skill」，不是「加载角色 skill」。
-    expect(prefix).toContain('栈 skill')
-    for (const stack of STACK_SKILL_NAMES) expect(prefix).toContain(stack)
+    // 防空转：空 prefix 会让下面所有 not.toContain 一律成立。
+    expect(prefix.trim().length, `${_id} prefix 为空`).toBeGreaterThan(0)
+    for (const field of ['STACK=', 'SKILL=', 'DETECT=', 'SKILL_TOOL=']) {
+      expect(prefix, `${_id} 仍写着锚点字段 ${field}`).not.toContain(field)
+    }
+    // 判据是「人设不再给路由」：按栈加载 / 栈 skill 字样与六个栈 skill 名都不该由人设点名。
+    expect(prefix, `${_id} 仍写着「按栈加载」`).not.toContain('按栈加载')
+    expect(prefix, `${_id} 仍写着「栈 skill」`).not.toContain('栈 skill')
+    for (const stack of STACK_SKILL_NAMES) expect(prefix, `${_id} 仍点名栈 skill ${stack}`).not.toContain(stack)
   })
 
   it.each(SIDES)('%s 的人设不再指向角色 skill / 两份策略 skill / references 路由', (_id) => {
