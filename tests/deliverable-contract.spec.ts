@@ -7,8 +7,9 @@
  *
  * 1. **任务 PR 建法**：`skills/dev-worktree-git/SKILL.md` 的任务 PR 命令含 `--draft` 与
  *    `--body-file`，且全仓零命中单行正文形态（`--body "Closes` 及其引号 / 等号 / 空格变体）；
- * 2. **正文三层**：正文模板里能搜到「为什么改 / 怎么验 / 风险与回滚」三层语义（顺序固定、
- *    小节名不限），并写明「小节名不限、缺一层即不合格」；
+ * 2. **正文三层**：模板固定「为什么改 / 怎么验 / 风险与回滚」三个小节名（顺序固定），
+ *    并写明「小节名不限、缺一层即不合格」——「小节名不限」说的是**实际写 PR 的人**，
+ *    不是模板本身（Leader 裁定；契约措辞对齐见 t_26dev_8）；
  * 3. **Developer 交付口径**：`cordis.patch.yml` 的 Developer prefix 里「验收通过」与
  *    `gh pr ready` 正向共现、且没有「不要 / 禁止 / 不许」这类否定式；回执四要素
  *    （结论 / 结果与退出码 / 未覆盖项 / 风险）每条都要有内容，允许另有多余条目；
@@ -238,9 +239,15 @@ function sliceBetween(text: string, start: string, end: string): string | null {
 }
 
 /**
- * 同一句里出现这些正向触发标志时豁免——「唯一触发 / 才执行 / 验收通过后」是准入写法，不是禁令。
+ * 正向搭配标志：「唯一触发 / 才执行 / 验收通过后」是准入写法，不是禁令。
+ *
+ * **它只用来抵消「同一句里的远距离强否定」，不能用来跳过紧邻否定**——先算紧邻否定、后看豁免，
+ * 顺序反了就是后门：`验收通过后禁止执行 gh pr ready，保持 draft` 会被这句豁免吞掉。
  */
 const POSITIVE_TRIGGER_MARKERS = ['唯一触发', '才执行', '验收通过后'] as const
+
+/** 远距离强否定：同一句里 needle 前方出现这些词，即使隔了十几个字也算把准入写成了禁令。 */
+const STRONG_NEGATION_SOURCE = '禁止|严禁|不许' as const
 
 /** 取 `at` 所在的句子区间（句读含换行：人设是 YAML 块文本，换行就是断句）。 */
 function sentenceAround(text: string, at: number): { start: number; end: number } {
@@ -263,14 +270,18 @@ function sentenceAround(text: string, at: number): { start: number; end: number 
 }
 
 /**
- * 找出「被否定式紧邻的转 ready」——契约要求的是**正向触发**，反写成「不许转 ready」的句子
- * 仍然含 `gh pr ready` 三个字，存在性断言看不出来，所以要看 needle 前面。
+ * 找出「把转 ready 写成禁令」的句子——契约要求的是**正向触发**，反写的句子仍然含
+ * `gh pr ready` 三个字，存在性断言看不出来，所以要看 needle 前面。
  *
- * 三条收紧条件都是为了不把正当句判红（窗口开 24 字时，「不要漏掉这一步：这条是转 ready 的
- * 唯一触发」这种语义没变的长句会被误判成禁令）：
- * - 只看 needle 前 **≤6 字**：否定词要紧贴动作；
- * - 只看**同一句**：跨句的否定词不属于这个动作；
- * - 同一句里有「唯一触发 / 才执行 / 验收通过后」直接豁免：那是准入措辞。
+ * **判定顺序是这条守卫的全部要害**（反了就是后门）：
+ * 1. 先算 needle 前 **≤6 字、同一句**里的否定词——有就**直接判红**，豁免词表不参与；
+ * 2. 再看同一句里 needle **前方**有没有远距离强否定（禁止 / 严禁 / 不许）——有也判红，
+ *    除非该句有正向搭配（「唯一触发 / 才执行 / 验收通过后」）；
+ * 3. 两条都没命中才算正向。
+ *
+ * 这样 `验收通过后禁止执行 gh pr ready`（紧邻否定被豁免吞掉）与
+ * `禁止：由 Developer 自行执行 gh pr ready`（否定隔了十几个字）两种反写都判得出来；
+ * 而 `不要漏掉这一步：…`（否定离 needle 很远、且不是强否定）不会被误伤。
  */
 function negatedReadyMentions(text: string, needle: RegExp, window = 6): string[] {
   const hits: string[] = []
@@ -278,9 +289,19 @@ function negatedReadyMentions(text: string, needle: RegExp, window = 6): string[
     const at = match.index ?? 0
     const { start, end } = sentenceAround(text, at)
     const sentence = text.slice(start, end)
-    if (POSITIVE_TRIGGER_MARKERS.some((marker) => sentence.includes(marker))) continue
-    const before = text.slice(Math.max(start, at - window), at)
-    if (new RegExp(NEGATION_SOURCE).test(before)) hits.push(`${before.trim()} ▸ ${match[0]}`)
+
+    // 1) 紧邻否定：先判红，不看豁免词表（否则「验收通过后禁止执行 …」会被吞掉）。
+    const adjacent = text.slice(Math.max(start, at - window), at)
+    if (new RegExp(NEGATION_SOURCE).test(adjacent)) {
+      hits.push(`${adjacent.trim()} ▸ ${match[0]}`)
+      continue
+    }
+
+    // 2) 远距离强否定 + 无正向搭配：也算把准入写成了禁令。
+    const strong = new RegExp(STRONG_NEGATION_SOURCE).exec(text.slice(start, at))
+    if (strong && !POSITIVE_TRIGGER_MARKERS.some((marker) => sentence.includes(marker))) {
+      hits.push(`${strong[0]} … ▸ ${match[0]}`)
+    }
   }
   return hits
 }
@@ -475,20 +496,31 @@ describe('3. Developer 交付口径', () => {
       const negated = negatedReadyMentions(prefix, needle)
       expect(negated, `转 ready 被写成了否定式：${negated.join(' | ')}`).toEqual([])
     }
-    // 防空转之一（正写不红）：否定词离 needle 很远、只是提醒别漏步骤——语义没变，不该判红。
+    // 四条定盘样本（内存样本，不落盘）：两条必红、两条必绿。
+    // 必红 ①：紧邻否定 + 句子里的「验收通过后」——以前被豁免吞掉，现在必须先判红。
     expect(
-      negatedReadyMentions('不要漏掉这一步：这条是转 ready 的关键动作，看到 Tester PASS 就转。', /转\s*ready/),
-      '正当的长句被误判成否定式（窗口开太宽）',
-    ).toEqual([])
-    // 防空转之二（正写不红）：同一句里带「唯一触发」这类准入措辞时豁免。
+      negatedReadyMentions('验收通过后禁止执行 gh pr ready，保持 draft。', /gh pr ready/).length,
+      '「验收通过后禁止执行 gh pr ready」没判出来：豁免词表又跑到否定判定前面去了',
+    ).toBeGreaterThan(0)
+    // 必红 ②：否定词离 needle 十几个字（同句、needle 前方），靠远距离强否定的兜底规则判红。
     expect(
-      negatedReadyMentions('不要自判：这条是转 ready 的唯一触发，只有 Leader 转达才执行 gh pr ready。', /gh pr ready/),
-      '带准入措辞的句子被误判成否定式',
+      negatedReadyMentions('禁止：由 Developer 自行执行 gh pr ready。', /gh pr ready/).length,
+      '「禁止：由 Developer 自行执行 gh pr ready」没判出来：远距离强否定兜底没生效',
+    ).toBeGreaterThan(0)
+    // 必绿 ①：正向搭配，没有否定词。
+    expect(
+      negatedReadyMentions('验收通过后由 Developer 执行 gh pr ready', /gh pr ready/),
+      '正向句被误判成否定式',
     ).toEqual([])
-    // 防空转之三（反写仍红）：真正的禁令必须判得出来（内存样本，不落盘）。
+    // 必绿 ②：否定词离 needle 很远、只是提醒别漏步骤——上一轮修掉的误红不能回退。
+    expect(
+      negatedReadyMentions('不要漏掉这一步：这条是转 ready 的唯一触发，看到 Tester PASS 就转。', /转\s*ready/),
+      '正当的长句又被误判成否定式（窗口或豁免顺序回退了）',
+    ).toEqual([])
+    // 附加回归样本：整句反写与紧贴否定都要红（换关键字 / 换主语不能绕过）。
     expect(
       negatedReadyMentions('禁止转 ready：验收通过也不许执行 gh pr ready，看到 Tester PASS 保持 draft。', /gh pr ready/).length,
-      '否定式守卫对反写样本没命中，这条断言会空转',
+      '否定式守卫对整句反写样本没命中，这条断言会空转',
     ).toBeGreaterThan(0)
     expect(
       negatedReadyMentions('审查完不要执行 gh pr ready，保持 draft。', /gh pr ready/).length,
