@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
+import { missingFingerprintKinds, ROUTING_FINGERPRINTS } from './persona-routing-fingerprints'
 
 const PATCH_FILE = fileURLToPath(new URL('../cordis.patch.yml', import.meta.url))
 const SOURCE = readFileSync(PATCH_FILE, 'utf8')
@@ -169,20 +170,21 @@ describe('人设承载角色 + 栈 skill 承载按栈内容', () => {
     ['preset-dev-reviewer', 'Reviewer'],
   ] as const
 
-  /** 六个栈 skill 名：判栈后由子 agent 自己加载的那一组。 */
-  const STACK_SKILL_NAMES = ['node-ts', 'react', 'react-ui', 'go', 'python', 'harmony-arkts']
-
-  it.each(SIDES)('%s 的人设不再给能力路由（无锚点 / 无按栈加载 / 不点名栈 skill）', (_id) => {
+  it.each(SIDES)('%s 的人设不再给能力路由（字段 / 短语 / 栈名均不得出现）', (_id) => {
     const prefix = prefixOf(_id)
-    // 防空转：空 prefix 会让下面所有 not.toContain 一律成立。
+    // 防空转之一：整类指纹缺失时，那一类反向断言会静默失明。
+    expect(missingFingerprintKinds(), '指纹表缺类，反向断言会漏检一整类').toEqual([])
+    // 防空转之二：空 prefix 会让所有「不含」断言一律成立。
     expect(prefix.trim().length, `${_id} prefix 为空`).toBeGreaterThan(0)
-    for (const field of ['STACK=', 'SKILL=', 'DETECT=', 'SKILL_TOOL=']) {
-      expect(prefix, `${_id} 仍写着锚点字段 ${field}`).not.toContain(field)
+
+    // 指纹表与 tests/knowledge-layering.spec.ts 同源（tests/persona-routing-fingerprints.ts）：
+    // 一份 spec 查到的残留，另一份也一定查得到，不会出现「一边绿一边红」。
+    for (const fingerprint of ROUTING_FINGERPRINTS) {
+      expect(
+        fingerprint.hit(prefix),
+        `${_id} 仍出现${fingerprint.kind}「${fingerprint.value}」`,
+      ).toBe(false)
     }
-    // 判据是「人设不再给路由」：按栈加载 / 栈 skill 字样与六个栈 skill 名都不该由人设点名。
-    expect(prefix, `${_id} 仍写着「按栈加载」`).not.toContain('按栈加载')
-    expect(prefix, `${_id} 仍写着「栈 skill」`).not.toContain('栈 skill')
-    for (const stack of STACK_SKILL_NAMES) expect(prefix, `${_id} 仍点名栈 skill ${stack}`).not.toContain(stack)
   })
 
   it.each(SIDES)('%s 的人设不再指向角色 skill / 两份策略 skill / references 路由', (_id) => {
