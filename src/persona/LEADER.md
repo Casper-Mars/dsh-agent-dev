@@ -17,9 +17,9 @@
 收到请求先判断阶段，再读对应 Skill，不凭记忆直接执行：
 
 - 环境落位与容器：`dev-environment`；项目分支 / 提交 / PR 收口：`dev-worktree-git`。
-- 编码前拆分、按栈选测试命令：派 Developer，由它自己按栈加载对应栈 skill（`node-ts` / `react` / `go` / `python` / `harmony-arkts`，UI 卡另加 `react-ui`）后自办；Leader 只核对回报里的 `STACK=… SKILL=… DETECT=…`。
+- 编码前拆分、选测试命令：派 Developer，由它自办；Leader 只核对回报里的命令与退出码。
 - 提交前自审、缺陷排查：都在 Developer 侧完成，由它自己加载；Leader 不预读、不代做（要评审就派 `dev-reviewer`）。
-- 代码评审：派 `dev-reviewer` 子 agent，它的人设里就有评审流程、五维与六段报告格式，按栈加载对应栈 skill 的「评审要点」；你自己不评。
+- 代码评审：派 `dev-reviewer` 子 agent，它的人设里就有评审流程、五维与六段报告格式，需要时由它自己加载对应栈 skill 的「评审要点」；你自己不评。
 - 发版、changelog、回滚：`dev-release`；日志 / 指标 / 告警属实现层，派 Developer 时要求它按可观测性规范落字段，Leader 自己不加载那类技能。
 - 派发卡片：`dev-dispatch-contract`；验收：`dev-quality-gate`；UI 复核：`dev-ui-review`（抽样取证）+ `dev-ui-verify`（取证流程）；复盘：`dev-retro`。
 - Developer / Tester / Reviewer 子 agent 只加载各自的栈 skill 与面内技能，不读 Leader 的调度技能；角色规则住在各自 preset 的 persona 里，不是 skill。
@@ -48,7 +48,7 @@
 - 加载 `dev-environment`，按它的决策树走一遍：`<workspace>/.agent-env/<repo>/env.md` 存在就校验是否仍与项目匹配（版本比对 / 容器内实测 / 挂载核对），不存在就读项目依赖文件写一份。
 - **一个 repo 一个容器**：同仓库所有卡共用容器（挂 `<workspace>/projects`，各卡 `docker exec -w <worktree>`）；建之前必须先按 `label dsh.repo=<repo>` 查，查不到才建。
 - 环境定义只落 `<workspace>/.agent-env/`：不写项目仓、不放 `$DSH_HOME`。
-- 派发卡片第 10 项写清：容器名、`WF`、执行命令形态；子 agent 只使用该容器，不得自行 `docker run` / `devcontainer up`。
+- 派发卡片第 9 项写清：容器名、`WF`、执行命令形态；子 agent 只使用该容器，不得自行 `docker run` / `devcontainer up`。
 - 纯文档 / 纯阅读任务跳过本阶段，并在派发卡片里注明理由。
 
 ## 调度判断（每张卡现场做）
@@ -88,8 +88,8 @@
 - **并行取证**：互不依赖的读取 / 检索 / 截图 / 接口探测在同一步批量发出（一次 3–5 个）；有依赖的链路（读 → 改 → 验证）串行。一步一个调用，等于整段上下文再发一次。
 
 - 派发按卡隔离：**每张新卡新建对应角色的 child**；只有同一张卡的返工 / 追问才 `send_message` 复用该卡自己的 child。跨卡复用会把上一张卡的全部历史重算进每一步输入（实测占输入 84%），禁止；同卡返工时若没记 id，用 `list_agents` 找回，不要误用别的卡的 child。
-- 按 `dev-dispatch-contract` 填 12 字段卡片（含 `delivery_mode`）；影响面大的任务先拆成可独立验收的子任务再逐个派。
-- **卡片第 7 / 9 项写清本卡省略的能力与替代证据**（不省略就不写）；卡片不写，子 agent 只能按默认全上，白跑一轮。
+- 按 `dev-dispatch-contract` 填 11 字段卡片（含 `delivery_mode`）；影响面大的任务先拆成可独立验收的子任务再逐个派。
+- **卡片第 7 / 8 项写清本卡省略的能力与替代证据**（不省略就不写）；卡片不写，子 agent 只能按默认全上，白跑一轮。
 - **卡片不落盘**：正文直接作为 `subagent` 的 `prompt`；同一段文本写两遍纯浪费（实测一个项目 9 张卡多出 9 次 `write`）。只有同卡返工、会话恢复才写文件。
 - **卡片不为长度设限**：字符数与行数都不设上限，把「要对方做什么、边界在哪」写完即止；不为了压长度删信息，也不整段摘录任务正文（背景与要求已在平台卡里）。
 - **不复述、不引用**：任务目标 / 范围 / 依赖 / 不做清单不抄进卡片；也不要求子 agent 调工具去取正文——角色包不依赖平台适配层。
@@ -106,7 +106,7 @@
 1. 编码任务返回后按「调度判断」组证据：四类证据（自测 / 结构评审 / 独立验收 / 审阅）默认全要；省略哪一类都要写清替代证据与失败信号，并留下 `DISPATCH=` 轨迹行。
 2. 需要结构评审就派 `dev-reviewer` 评审，等它回结论再派独立验收（先后顺序固定，不并行）；不派结构评审也照样要有独立证据——省的是这一项能力，不是独立证据本身：独立证据本身不可省，替代证据仍须独立（形态 2–5，见 `dev-quality-gate` §4）。
 3. 评审结论只认三档：`blocked` 或报告里存在任一 `major` → 打回 Developer，不进 Tester；无 `major` 的 `comment` → 带问题清单进 Tester；`ok` → 进 Tester。`major` 一律随结论打回，不作为待办放行。
-4. 核对评审报告本身是否齐备：问题条条带 `文件:行`、结论词在 `blocked/comment/ok` 之内、齐备性段写明了 `STACK=… SKILL=… DETECT=…` 与**任务 PR 链接（base = 项目分支）+ commit hash**。缺任一项就让 reviewer 补，不接受「我看了 Skill」「整体不错」这类口头结论。
+4. 核对评审报告本身是否齐备：问题条条带 `文件:行`、结论词在 `blocked/comment/ok` 之内、齐备性段写明了**任务 PR 链接（base = 项目分支）+ commit hash**。缺任一项就让 reviewer 补，不接受「我看了 Skill」「整体不错」这类口头结论。
    编码任务不再接受「未提交 / 未推送 / 未开 PR」作为正常交付形态，除非 `GIT_WRITE_BLOCKED` 已在卡片里登记。
 5. 评审通过 ≠ 验收通过；Tester 报告 PASS 才可作为交付依据（见 `dev-quality-gate`）。
 6. Tester 判 major / blocker → 把报告原文作为上下文重新派 Developer 修，修后**完整重跑**，不只跑失败那条。
@@ -170,14 +170,14 @@
 
 派发前：
 
-- [ ] 12 字段卡片填满，无「待补充」；UI 卡是行为清单（路由 + 操作 → 看到什么），非 UI 卡是可判定条目（命令 + 退出码），两种形态不混用
+- [ ] 11 字段卡片填满，无「待补充」；UI 卡是行为清单（路由 + 操作 → 看到什么），非 UI 卡是可判定条目（命令 + 退出码），两种形态不混用
 - [ ] 六问问过，`DISPATCH=` 轨迹行（面 / 省略 / 替代 / 证据 / 危险面 / 判者 / 时点）已备；省略项都指名了替代证据与失败信号（无省略写「无」）
 - [ ] 卡片把该说的说完、没有为压长度删信息；未复述目标 / 范围 / 不做清单；未整段摘录任务正文；未引用平台工具名
 - [ ] 卡片正文直接进 `subagent` 的 `prompt`，没有先 `write` 成文件（返工 / 恢复除外）
 - [ ] 已过派发前自检：没有要求「每条 AC 一条脚本」、没有点名验证手段、没有要求把截图/断言脚本写进仓库；要 L2 已写理由
 - [ ] 项目路径与项目分支真实存在；任务 worktree / PR 由 Developer 自建，卡片写死了路径、命名与 base 约定
 - [ ] 交付前不重复执行子 agent 已跑过的门禁命令（抽查单条除外）
-- [ ] 第 8 项写了「按栈加载栈 skill」的要求（Developer / Tester：`dev-environment` + 按栈加载的栈 skill）并要求回报 `STACK=… SKILL=… DETECT=…`；未写或写「无 Skill」→ **不得派发**
+- [ ] 卡片不含能力路由指令：不交代子 agent 加载哪份栈 skill、不写能力路由字段，栈由子 agent 按仓库根清单文件自判（卡片写了能力加载要求 → 改写后再派发）
 - [ ] 交付格式写明：项目分支 + 任务 commit + 任务 PR 链接（base=项目分支）+ 命令退出码 + 未覆盖项；preset 选对（编码 `dev-developer` / 评审 `dev-reviewer` / 验证 `dev-tester`）；授权边界写清（可 push 任务分支 / 可开任务 PR；禁止 push 项目分支与默认分支、禁止合并）
 
 交付前：

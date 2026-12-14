@@ -61,7 +61,7 @@ esac
 | 两者都不可行 | 切换「工作区交付」：不建 worktree、不 commit，交付 `git status --short` + `git diff` + 建议 commit message；Tester 按自己的人设里「交付形态与验收位置」那条验收。 |
 
 > 禁止在 `GIT_WRITE_BLOCKED` 下假装已建分支/已提交；也禁止把 `git switch -c` 失败后的重试当成进展。
-> 预检只做一次，结果写进项目卡片第 5 项与首个任务卡第 10 项。
+> 预检只做一次，结果写进项目卡片第 5 项与首个任务卡第 9 项。
 
 项目位于 `<workspace>/projects/<repo>` 时，worktree 与本项目的 `git-common-dir` 都在 `<workspace>` 内，
 预检结果应当是 `GIT_WRITE_OK`。若仍得到 `GIT_WRITE_BLOCKED`，说明项目不在 `<workspace>/projects` 下
@@ -135,7 +135,7 @@ git -C "$ws/projects/<repo>" worktree add \
    ```
 
    两个 hash 必须一致；不一致视为未交付。
-5. 开任务 PR，base **必须显式写项目分支**：
+5. 开任务 PR：base **必须显式写项目分支**：
 
    ```bash
    gh pr create --base "feature/<project_id>" --head "task/<任务号>" \
