@@ -9,7 +9,11 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
-import { missingFingerprintKinds, PERSONA_ROUTING_FINGERPRINTS } from './persona-routing-fingerprints'
+import {
+  missingFingerprintKinds,
+  PERSONA_ROUTING_FINGERPRINTS,
+  stackNamePattern,
+} from './persona-routing-fingerprints'
 
 const PATCH_FILE = fileURLToPath(new URL('../cordis.patch.yml', import.meta.url))
 const SOURCE = readFileSync(PATCH_FILE, 'utf8')
@@ -170,11 +174,33 @@ describe('人设承载角色 + 栈 skill 承载按栈内容', () => {
     ['preset-dev-reviewer', 'Reviewer'],
   ] as const
 
+  // 指纹表是整表不变量，只算一次：放进下面的 it.each 会跟着三个 side 跑三遍，
+  // 一旦表坏了就报成三条红，噪声盖过真问题。
+  it('指纹表三类指纹齐全（字段 / 短语 / 栈名）', () => {
+    expect(missingFingerprintKinds(PERSONA_ROUTING_FINGERPRINTS), '指纹表缺类，反向断言会漏检一整类').toEqual([])
+  })
+
+  // 栈名的「词边界」不是纸面声明：把可判 / 不可判的写法各钉几个，改正则时这里先红。
+  it('栈名按词边界匹配：句末句点与扩展名算命中，goal / go.mod / python3.12 不算', () => {
+    const cases: ReadonlyArray<{ name: string; text: string; hit: boolean }> = [
+      { name: 'go', text: 'goal', hit: false },
+      { name: 'go', text: 'ongoing', hit: false },
+      { name: 'go', text: 'algorithm', hit: false },
+      { name: 'go', text: 'go.mod', hit: false },
+      { name: 'python', text: 'python3.12', hit: false },
+      { name: 'go', text: '判栈清单里写着 go.', hit: true },
+      { name: 'react', text: 'react.js', hit: true },
+      { name: 'node-ts', text: '写成 node-ts. 结尾', hit: true },
+      { name: 'node-ts', text: 'skills/node-ts/SKILL.md', hit: true },
+    ]
+    for (const { name, text, hit } of cases) {
+      expect(stackNamePattern(name).test(text), `「${name}」在「${text}」上的判定应为 ${hit}`).toBe(hit)
+    }
+  })
+
   it.each(SIDES)('%s 的人设不再给能力路由（字段 / 短语 / 栈名均不得出现）', (_id) => {
     const prefix = prefixOf(_id)
-    // 防空转之一：整类指纹缺失时，那一类反向断言会静默失明。
-    expect(missingFingerprintKinds(PERSONA_ROUTING_FINGERPRINTS), '指纹表缺类，反向断言会漏检一整类').toEqual([])
-    // 防空转之二：空 prefix 会让所有「不含」断言一律成立。
+    // 防空转：空 prefix 会让所有「不含」断言一律成立。
     expect(prefix.trim().length, `${_id} prefix 为空`).toBeGreaterThan(0)
 
     // 指纹表与 tests/knowledge-layering.spec.ts 同源（tests/persona-routing-fingerprints.ts）：

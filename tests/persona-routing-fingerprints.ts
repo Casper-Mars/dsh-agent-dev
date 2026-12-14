@@ -38,15 +38,22 @@ export const ROUTING_PHRASES = ['按栈加载', '栈 skill'] as const
 export const ROUTING_STACK_NAMES = ['node-ts', 'react', 'react-ui', 'go', 'python', 'harmony-arkts'] as const
 
 /**
- * 栈名的词边界正则：左右都不许紧邻字母 / 数字 / 下划线 / 连字符 / 点。
+ * 栈名的词边界正则。两侧不对称，是有意的：
  *
- * 与 `knowledge-layering.spec.ts` §6 的 `mentions()` 同口径（`(?<![\w-])name(?![\w-])`），
- * 额外把 `.` 算进边界——否则 `go.mod` 会被误判成「点名了 go 栈」。
- * `/`、反引号、空格仍算边界：`skills/node-ts/SKILL.md` 里的 `node-ts` 是真点名，必须判得出来。
+ * - 左边界 `(?<![\w.-])`：左边紧邻字母 / 数字 / 下划线 / 连字符 / 点时不算点名（挡 `algorithm`、
+ *   `ongoing`、`value.react`）；
+ * - 右边界 `(?![\w-])`：只挡字母 / 数字 / 下划线 / 连字符，**不吃** `.`——句末句点与扩展名是常见写法，
+ *   `go.`、`react.js`、`node-ts.` 都是真点名，必须判得出来；
+ * - 唯一给 `.` 的例外是 `go` + `.mod`：`go.mod` 是文件名不是栈名，额外用 `(?!\.mod)` 排除；
+ * - `/`、反引号、空格算边界：`skills/node-ts/SKILL.md` 里的 `node-ts` 必须判得出来。
+ *
+ * 对照用例见 `tests/patch.spec.ts` 的「栈名按词边界匹配」一条（miss = goal / ongoing / algorithm /
+ * go.mod / python3.12；hit = go. / react.js / node-ts. / skills/node-ts/SKILL.md）。
  */
 export function stackNamePattern(name: string): RegExp {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return new RegExp(`(?<![\\w.-])${escaped}(?![\\w.-])`)
+  const rightBoundary = name === 'go' ? '(?!\\.mod)(?![\\w-])' : '(?![\\w-])'
+  return new RegExp(`(?<![\\w.-])${escaped}${rightBoundary}`)
 }
 
 const fieldFingerprints: readonly RoutingFingerprint[] = ROUTING_FIELDS.map((value) => ({
@@ -83,6 +90,20 @@ export const LEADER_MD_FORBIDDEN_FINGERPRINTS: readonly RoutingFingerprint[] = [
   ...fieldFingerprints,
   ...phraseFingerprints.filter((fingerprint) => fingerprint.value === '按栈加载'),
 ]
+
+/**
+ * `LEADER_MD_FORBIDDEN_FINGERPRINTS` 的期望值集，**独立写出**而不是从上面几个数组派生：
+ * 派生出来的期望值会跟着被削的数组一起缩水，守卫就空转了（例如把「按栈加载」从短语组删掉，
+ * 只剩「栈 skill」时，派生期望值同样不含它，`LEADER.md` 的该条断言从此失明）。
+ */
+export const LEADER_MD_EXPECTED_VALUES = [
+  'STACK=',
+  'SKILL=',
+  'DETECT=',
+  'SKILL_TOOL=',
+  'REF=',
+  '按栈加载',
+] as const
 
 /**
  * 指纹表自身的防空转：某一整类指纹缺失时，对应的反向断言会静默失明（例如栈名类被删光，

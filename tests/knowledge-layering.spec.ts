@@ -24,6 +24,7 @@ import { parse } from 'yaml'
 import { LEADER_SKILLS } from '../src/assets'
 import { DEV_DOMAIN } from '../src/domain'
 import {
+  LEADER_MD_EXPECTED_VALUES,
   LEADER_MD_FORBIDDEN_FINGERPRINTS,
   missingFingerprintKinds,
   PERSONA_ROUTING_FINGERPRINTS,
@@ -204,11 +205,12 @@ describe('3.1 LEADER.md 也不再给能力路由', () => {
     const persona = readFileSync(LEADER_FILE, 'utf8')
     // 防空转：整篇读成空串时所有「不含」断言都会成立。
     expect(persona.trim().length, 'LEADER.md 为空').toBeGreaterThan(0)
-    // 这一组只含字段与「按栈加载」，没有栈名类，所以期望类别显式给两类。
+    // 防空转之三（值级）：只校验「类别还在」不够——短语组被削成只剩「栈 skill」时类别照样齐，
+    // 而 LEADER.md 的「按栈加载」这条就永远为真了。这里逐值对期望集。
     expect(
-      missingFingerprintKinds(LEADER_MD_FORBIDDEN_FINGERPRINTS, ['字段', '短语']),
-      '指纹表缺类，反向断言会漏检一整类',
-    ).toEqual([])
+      LEADER_MD_FORBIDDEN_FINGERPRINTS.map((fingerprint) => fingerprint.value).sort(),
+      'LEADER.md 组的指纹值集变了：缺项会让对应断言静默失明',
+    ).toEqual([...LEADER_MD_EXPECTED_VALUES].sort())
 
     for (const fingerprint of LEADER_MD_FORBIDDEN_FINGERPRINTS) {
       expect(
