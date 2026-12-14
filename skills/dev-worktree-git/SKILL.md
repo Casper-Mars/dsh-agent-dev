@@ -135,21 +135,38 @@ git -C "$ws/projects/<repo>" worktree add \
    ```
 
    两个 hash 必须一致；不一致视为未交付。
-5. 开任务 PR，base **必须显式写项目分支**：
+5. 开任务 PR：base **必须显式写项目分支**，且**建出来就是 draft（草案）**：
 
    ```bash
-   gh pr create --base "feature/<project_id>" --head "task/<任务号>" \
-     --title "<任务标题>" --body "Closes <任务号>"
+   gh pr create --base "feature/<project_id>" --head "task/<任务号>" --draft \
+     --title "<任务标题>" --body-file "/tmp/pr-body-<任务号>.md"
    ```
 
-   fork 路径下 PR 开在 fork 内部（同一仓库的 base/head）；没有 `gh` 时给出 compare 链接与 base/head。
+   正文按三层写（用 `--body-file` 指文件，不用 `--body` 单行硬塞）：
+
+   ```md
+   ## 为什么改
+   <这张卡要解决什么问题 / 触发的现象，1–3 句>
+
+   ## 怎么验
+   <验收者能照着复核的动作：命令 + 退出码，或页面上要看什么>
+
+   ## 风险与回滚
+   <改动面与可能受影响的契约；回滚 = revert 本 PR 的 merge commit，或逐条 revert 任务 commit>
+   ```
+
+   - **正文文件落在 worktree 之外**：三层正文先写到 `/tmp/pr-body-<任务号>.md` 这类临时路径再传给 `--body-file`；写进任务 worktree 会被 `git add` 带进提交，也会撞检查清单里「无产物意外变更」那条。
+   - **要能答出这三层**：为什么改 / 怎么验 / 风险与回滚。小节名不限（上面只是示例名），意思缺一层就是正文不合格。
+   - **过程不进正文**：执行时刻、内部运行名（容器名 / job id / worktree 临时目录）、逐条命令输出原文都不写进去——那些属于会话回执，PR 正文只留结论与可复核口径。
+   - fork 路径下 PR 开在 fork 内部（同一仓库的 base/head）；没有 `gh` 时给出 compare 链接与 base/head，并在链接旁标注「待验收、未转 ready」——compare 链接表达不了草案状态，合入前由有 `gh` 的一方补建 PR，仍按 draft → 验收 → `gh pr ready` 走完，不把 compare 链接当成已建好的 PR。
+6. 任务验收通过后，由 Developer 执行 `gh pr ready <PR>` 把任务 PR 转 ready；验收未通过前保持 draft，不提前转 ready。
 
 硬约束：
 
 - 一个任务一条分支、一个 worktree、一个 PR；**不**直接推项目分支，**不**推默认分支。
 - 任务 PR 在任务验收通过后由人合入项目分支；Leader 不自行合入，除非用户明确授权。
 - 未验收的任务不得合入；任务分支在合入前不删。
-- 交付 = push 成功 + PR 建好；只在本地说「做完了」不算交付。
+- 交付 = push 成功 + PR 建好，**draft 也算建好**（验收通过前本来就该是 draft）；只在本地说「做完了」不算交付。
 
 ## 五、Conventional Commits
 
@@ -262,7 +279,7 @@ git -C "$ws/projects/<repo>" push origin --delete "feature/<project_id>"
 - [ ] **没有**建项目级 worktree；
 - [ ] 任务 worktree 路径为 `<workspace>/projects/.worktrees/<repo>-<任务号>`（例外已写明）；
 - [ ] 任务分支为 `task/<任务号>`，基线是 `origin/feature/<project_id>` 最新提交；
-- [ ] 任务 PR 的 base 是 `feature/<project_id>`，且显式写了 `--base`；
+- [ ] 任务 PR 的 base 是 `feature/<project_id>`，显式写了 `--base`，且建出来是 `--draft`；正文答出为什么改 / 怎么验 / 风险与回滚；
 - [ ] push 后 `rev-parse HEAD` 与 `ls-remote` 一致；
 - [ ] commit 标题符合 `type(scope): 说明`，正文写了为什么与验证方式；
 - [ ] `git diff --stat` 无产物 / 锁文件意外变更；未提交密钥与个人路径；
