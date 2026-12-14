@@ -6,7 +6,9 @@
  *
  * 1. **人设层零按栈命令**（三段 persona prefix 与 `src/persona/LEADER.md` 正文里不再出现按栈命令指纹）；
  * 2. **每栈 skill 存在且含本栈命令**（六份栈 skill 各自含本栈指纹，且不含别栈指纹——不混栈）；
- * 3. 人设层必须给路由（三段 prefix 都写「按栈加载栈 skill」+ 三锚点字段，派发契约同样写三锚点）；
+ * 3. 人设层不给能力路由（三段 prefix 用全量指纹：字段 / 短语 / 六个栈名；`src/persona/LEADER.md` 只禁
+ *    字段类 + 「按栈加载」，栈名与「栈 skill」字样是 Leader 自己的派发口径；指纹表见
+ *    `tests/persona-routing-fingerprints.ts`，与 `tests/patch.spec.ts` 同源）；
  * 4. 段落级零重叠（挡「删了命令，把栈 skill 正文整段抄回人设」）；
  * 5. persona 预算（三段 prefix 与 LEADER.md 不膨胀）；
  * 6. 人设不点名面外 Skill（Leader 不加载的技能，出现时必须说明是派发出去）。
@@ -21,6 +23,12 @@ import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { LEADER_SKILLS } from '../src/assets'
 import { DEV_DOMAIN } from '../src/domain'
+import {
+  LEADER_MD_EXPECTED_VALUES,
+  LEADER_MD_FORBIDDEN_FINGERPRINTS,
+  missingFingerprintKinds,
+  PERSONA_ROUTING_FINGERPRINTS,
+} from './persona-routing-fingerprints'
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const SKILLS_ROOT = path.join(REPO_ROOT, 'skills')
@@ -173,34 +181,43 @@ describe('2. 每栈 skill 存在且含本栈命令', () => {
   })
 })
 
-describe('3. 人设层必须给路由', () => {
-  it('三段 persona prefix 都写「按栈加载栈 skill」与三锚点字段', () => {
-    // 防空转：先证明三锚点字段本身是仓库里的既有契约（写在派发契约里）。
-    const contract = readSkillBody('dev-dispatch-contract')
-    for (const field of ['STACK=', 'SKILL=', 'DETECT=']) expect(contract).toContain(field)
+describe('3. 人设层不给能力路由', () => {
+  it('三段 persona prefix 不含能力路由指纹（字段 / 短语 / 六个栈名）', () => {
+    // 防空转之一：整类指纹缺失时，那一类反向断言会静默失明。
+    expect(missingFingerprintKinds(PERSONA_ROUTING_FINGERPRINTS), '指纹表缺类，反向断言会漏检一整类').toEqual([])
 
     for (const side of SIDES) {
       const prefix = prefixOf(side)
-      expect(prefix, `${side} prefix 为空`).not.toBe('')
-      expect(prefix, `${side} prefix 没有「按栈加载栈 skill」`).toContain('栈 skill')
-      for (const field of ['STACK=', 'SKILL=', 'DETECT=']) {
-        expect(prefix, `${side} prefix 没有锚点字段 ${field}`).toContain(field)
+      // 防空转之二：空 prefix 会让所有「不含」断言一律成立，先钉住「确实取到了人设」。
+      expect(prefix.trim().length, `${side} prefix 为空`).toBeGreaterThan(0)
+      for (const fingerprint of PERSONA_ROUTING_FINGERPRINTS) {
+        expect(
+          fingerprint.hit(prefix),
+          `${side} prefix 仍出现${fingerprint.kind}「${fingerprint.value}」`,
+        ).toBe(false)
       }
-      // 六个栈 skill 名要出现在人设的判栈清单里，否则子 agent 不知道该加载哪一份。
-      for (const stack of STACK_SKILLS) expect(prefix, `${side} prefix 没点名栈 skill ${stack}`).toContain(stack)
     }
   })
 })
 
-describe('3.1 LEADER.md 的三锚点也用同词', () => {
-  it('LEADER.md 含 STACK= / SKILL= / DETECT=，且不含旧字段 REF=', () => {
+describe('3.1 LEADER.md 也不再给能力路由', () => {
+  it('LEADER.md 不含字段类指纹与「按栈加载」', () => {
     const persona = readFileSync(LEADER_FILE, 'utf8')
+    // 防空转：整篇读成空串时所有「不含」断言都会成立。
+    expect(persona.trim().length, 'LEADER.md 为空').toBeGreaterThan(0)
+    // 防空转之三（值级）：只校验「类别还在」不够——短语组被削成只剩「栈 skill」时类别照样齐，
+    // 而 LEADER.md 的「按栈加载」这条就永远为真了。这里逐值对期望集。
+    expect(
+      LEADER_MD_FORBIDDEN_FINGERPRINTS.map((fingerprint) => fingerprint.value).sort(),
+      'LEADER.md 组的指纹值集变了：缺项会让对应断言静默失明',
+    ).toEqual([...LEADER_MD_EXPECTED_VALUES].sort())
 
-    // 防空转：先证明它确实有锚点（否则「不含 REF=」会因为整篇没有锚点而假绿）。
-    for (const field of ['STACK=', 'SKILL=', 'DETECT=']) {
-      expect(persona, `LEADER.md 没有锚点字段 ${field}`).toContain(field)
+    for (const fingerprint of LEADER_MD_FORBIDDEN_FINGERPRINTS) {
+      expect(
+        fingerprint.hit(persona),
+        `LEADER.md 仍出现${fingerprint.kind}「${fingerprint.value}」`,
+      ).toBe(false)
     }
-    expect(persona, 'LEADER.md 仍按旧字段 REF= 核对评审报告').not.toContain('REF=')
   })
 })
 
