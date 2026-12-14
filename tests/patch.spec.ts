@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
-import { missingFingerprintKinds, ROUTING_FINGERPRINTS } from './persona-routing-fingerprints'
+import { missingFingerprintKinds, PERSONA_ROUTING_FINGERPRINTS } from './persona-routing-fingerprints'
 
 const PATCH_FILE = fileURLToPath(new URL('../cordis.patch.yml', import.meta.url))
 const SOURCE = readFileSync(PATCH_FILE, 'utf8')
@@ -173,13 +173,13 @@ describe('人设承载角色 + 栈 skill 承载按栈内容', () => {
   it.each(SIDES)('%s 的人设不再给能力路由（字段 / 短语 / 栈名均不得出现）', (_id) => {
     const prefix = prefixOf(_id)
     // 防空转之一：整类指纹缺失时，那一类反向断言会静默失明。
-    expect(missingFingerprintKinds(), '指纹表缺类，反向断言会漏检一整类').toEqual([])
+    expect(missingFingerprintKinds(PERSONA_ROUTING_FINGERPRINTS), '指纹表缺类，反向断言会漏检一整类').toEqual([])
     // 防空转之二：空 prefix 会让所有「不含」断言一律成立。
     expect(prefix.trim().length, `${_id} prefix 为空`).toBeGreaterThan(0)
 
     // 指纹表与 tests/knowledge-layering.spec.ts 同源（tests/persona-routing-fingerprints.ts）：
     // 一份 spec 查到的残留，另一份也一定查得到，不会出现「一边绿一边红」。
-    for (const fingerprint of ROUTING_FINGERPRINTS) {
+    for (const fingerprint of PERSONA_ROUTING_FINGERPRINTS) {
       expect(
         fingerprint.hit(prefix),
         `${_id} 仍出现${fingerprint.kind}「${fingerprint.value}」`,

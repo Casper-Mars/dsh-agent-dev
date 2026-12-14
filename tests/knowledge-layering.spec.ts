@@ -6,8 +6,9 @@
  *
  * 1. **人设层零按栈命令**（三段 persona prefix 与 `src/persona/LEADER.md` 正文里不再出现按栈命令指纹）；
  * 2. **每栈 skill 存在且含本栈命令**（六份栈 skill 各自含本栈指纹，且不含别栈指纹——不混栈）；
- * 3. 人设层不给能力路由（三段 prefix 与 `src/persona/LEADER.md` 都不含能力路由指纹：字段 / 短语 / 栈名，
- *    指纹表见 `tests/persona-routing-fingerprints.ts`，与 `tests/patch.spec.ts` 同源）；
+ * 3. 人设层不给能力路由（三段 prefix 用全量指纹：字段 / 短语 / 六个栈名；`src/persona/LEADER.md` 只禁
+ *    字段类 + 「按栈加载」，栈名与「栈 skill」字样是 Leader 自己的派发口径；指纹表见
+ *    `tests/persona-routing-fingerprints.ts`，与 `tests/patch.spec.ts` 同源）；
  * 4. 段落级零重叠（挡「删了命令，把栈 skill 正文整段抄回人设」）；
  * 5. persona 预算（三段 prefix 与 LEADER.md 不膨胀）；
  * 6. 人设不点名面外 Skill（Leader 不加载的技能，出现时必须说明是派发出去）。
@@ -22,7 +23,11 @@ import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { LEADER_SKILLS } from '../src/assets'
 import { DEV_DOMAIN } from '../src/domain'
-import { missingFingerprintKinds, ROUTING_FINGERPRINTS } from './persona-routing-fingerprints'
+import {
+  LEADER_MD_FORBIDDEN_FINGERPRINTS,
+  missingFingerprintKinds,
+  PERSONA_ROUTING_FINGERPRINTS,
+} from './persona-routing-fingerprints'
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const SKILLS_ROOT = path.join(REPO_ROOT, 'skills')
@@ -178,13 +183,13 @@ describe('2. 每栈 skill 存在且含本栈命令', () => {
 describe('3. 人设层不给能力路由', () => {
   it('三段 persona prefix 不含能力路由指纹（字段 / 短语 / 六个栈名）', () => {
     // 防空转之一：整类指纹缺失时，那一类反向断言会静默失明。
-    expect(missingFingerprintKinds(), '指纹表缺类，反向断言会漏检一整类').toEqual([])
+    expect(missingFingerprintKinds(PERSONA_ROUTING_FINGERPRINTS), '指纹表缺类，反向断言会漏检一整类').toEqual([])
 
     for (const side of SIDES) {
       const prefix = prefixOf(side)
       // 防空转之二：空 prefix 会让所有「不含」断言一律成立，先钉住「确实取到了人设」。
       expect(prefix.trim().length, `${side} prefix 为空`).toBeGreaterThan(0)
-      for (const fingerprint of ROUTING_FINGERPRINTS) {
+      for (const fingerprint of PERSONA_ROUTING_FINGERPRINTS) {
         expect(
           fingerprint.hit(prefix),
           `${side} prefix 仍出现${fingerprint.kind}「${fingerprint.value}」`,
@@ -195,13 +200,17 @@ describe('3. 人设层不给能力路由', () => {
 })
 
 describe('3.1 LEADER.md 也不再给能力路由', () => {
-  it('LEADER.md 不含能力路由指纹（字段 / 短语 / 六个栈名）', () => {
+  it('LEADER.md 不含字段类指纹与「按栈加载」', () => {
     const persona = readFileSync(LEADER_FILE, 'utf8')
     // 防空转：整篇读成空串时所有「不含」断言都会成立。
     expect(persona.trim().length, 'LEADER.md 为空').toBeGreaterThan(0)
-    expect(missingFingerprintKinds(), '指纹表缺类，反向断言会漏检一整类').toEqual([])
+    // 这一组只含字段与「按栈加载」，没有栈名类，所以期望类别显式给两类。
+    expect(
+      missingFingerprintKinds(LEADER_MD_FORBIDDEN_FINGERPRINTS, ['字段', '短语']),
+      '指纹表缺类，反向断言会漏检一整类',
+    ).toEqual([])
 
-    for (const fingerprint of ROUTING_FINGERPRINTS) {
+    for (const fingerprint of LEADER_MD_FORBIDDEN_FINGERPRINTS) {
       expect(
         fingerprint.hit(persona),
         `LEADER.md 仍出现${fingerprint.kind}「${fingerprint.value}」`,
