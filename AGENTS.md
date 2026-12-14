@@ -112,7 +112,7 @@
 
 1. 直接改 `skills/<stack>/SKILL.md`（测试命令 → 「测试」「通过口径」「失败判据」节；评审关注点 → 「评审要点」节）；
 2. 命令指纹变了就同步 `tests/knowledge-layering.spec.ts` 的 `STACK_FINGERPRINTS`（`own` 与 `foreign` 两侧都要核）；
-3. 人设里只留一行路由（判栈依据 + `STACK=… SKILL=… DETECT=…`），**不许**把命令正文搬进 `cordis.patch.yml` 的 prefix；
+3. 人设里不写能力路由（不写判栈依据、不点名栈 skill 的加载——那是子 agent 按仓库根清单文件自办的事），**不许**把命令正文搬进 `cordis.patch.yml` 的 prefix；
 4. `pnpm typecheck && pnpm test && pnpm verify:install`。
 
 ### 配方 C：新增一个 Skill
@@ -171,9 +171,8 @@
 
 ## 8. 常见坑
 
-1. **Skill 不会自动加载**：派发卡片必须写「按栈加载栈 skill」（Developer / Tester：
-   `dev-environment` + 按栈加载的栈 skill；Reviewer：按栈加载的栈 skill），并要求回报
-   `STACK=… SKILL=… DETECT=…`。只写「按规范执行」等于没有约束。
+1. **Skill 不会自动加载**：栈由子 agent 按仓库根清单文件自判并加载对应栈 skill（Developer / Tester
+   另加载 `dev-environment`），卡片只写「要看到什么」与证据要求，不写能力加载指令。只写「按规范执行」等于没有约束。
 2. **`link:` 安装不会替你 build**：profile 的 `main` 指向 `dist-server/index.js`，改完源码必须
    `pnpm build`，否则加载的还是旧产物。
 3. **`pnpm test` 的判据是用例数**：成功看 **190 passed**，不要只贴退出码；无 `--passWithNoTests` 后

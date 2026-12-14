@@ -56,7 +56,7 @@ whenToUse: 收到子 agent 产物或 Tester 报告、准备 commit、准备把�
 5. 逻辑：同一文档前后是否矛盾，引用路径是否存在。
 6. 命令：回报里的命令与退出码是否齐全；缺一项就退回补证据。
 
-Leader 侧只保留一件机械事：**核对评审报告本身是否齐备**——问题条条带 `文件:行`、结论词在 `blocked/comment/ok` 之内、齐备性段写明了 `STACK=… SKILL=… DETECT=…` 与 PR 链接 + commit。缺项就让 reviewer 补，不自己重做六查。
+Leader 侧只保留一件机械事：**核对评审报告本身是否齐备**——问题条条带 `文件:行`、结论词在 `blocked/comment/ok` 之内、齐备性段写明了 PR 链接 + commit 与门禁命令的退出码。缺项就让 reviewer 补，不自己重做六查。
 
 ### 3. 跑必修命令（Developer 自测；独立验收复跑；Leader 只读记录）
 
@@ -99,7 +99,7 @@ UI 任务先按 §2.1 定档，L0/L1 不做「补用例」这一步，只跑构�
 - 测试数据就地构造，跨用例共享状态是 flaky 的主因；
 - 跑不过就修，禁止注释掉、跳过或放宽断言来变绿。
 
-**未识别栈的兜底**（子 agent 回报 `STACK=unknown SKILL=none` 时按此顺序处理，并把结论写进交付说明）：
+**未识别栈的兜底**（仓库根清单文件认不出技术栈时，按 README / Makefile / CI 三选一取证，并把结论写进交付说明）：
 
 1. 找仓库自述文件（`README*`、`Makefile`、`package.json` 的 `scripts`）里的验证命令；
 2. 找 CI 配置（`.github/workflows/*.yml`、`.gitlab-ci.yml`）里实际执行的命令，**以 CI 为准**；
@@ -240,7 +240,7 @@ $ pnpm build → exit 0
 
 - [ ] 报告六段齐全（结论 / 范围 / 齐备性 / 分级问题 / 已检查 / 残余风险）
 - [ ] 问题条条带 `文件:行`，结论词在 `blocked/comment/ok` 之内
-- [ ] 齐备性段写明了 `STACK=… SKILL=… DETECT=…` 与任务 PR 链接 + commit
+- [ ] 齐备性段写明了任务 PR 链接 + commit 与门禁命令的退出码
 - [ ] 每条 AC 都能在产物里找到对应位置
 - [ ] reviewer 给的是评审结论，不是 PASS / FAIL（是 → 说明它越界了，打回）
 - [ ] 已决定：进 Tester / 打回 Developer / 升级；报告里存在任一 major 时必须是打回 Developer

@@ -53,7 +53,7 @@
 | 通用技能 | 作用 |
 |----------|------|
 | `dev-environment` | 唯一的环境规程：落 `<workspace>/.agent-env/`、一 repo 一容器、devcontainer 后端、交付前核销、收尾按序回收 |
-| `dev-dispatch-contract` | 派发上下文卡片（含 `STACK=… SKILL=… DETECT=…` 三锚点）、preset 选择、边界与回报格式 |
+| `dev-dispatch-contract` | 派发上下文卡片（11 字段：行为清单 + 约束 + 交付格式 + 交付形态；卡片不含能力指令）、preset 选择、边界与回报格式 |
 | `dev-quality-gate` | 质量闸门：交付齐备性六查 + 代码评审归 reviewer、独立验收归 Tester、缺陷分级、通用测试原则与未识别栈兜底 |
 | `dev-worktree-git` | 项目分支规范：一个项目一条分支 + 一个 worktree，任务只产 commit，收口开一个 PR |
 | `dev-implementation-plan` | 编码前拆小步：文件边界、接口、失败测试优先、每步验证 |
