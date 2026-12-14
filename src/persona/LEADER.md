@@ -17,7 +17,7 @@
 收到请求先判断阶段，再读对应 Skill，不凭记忆直接执行：
 
 - 环境落位与容器：`dev-environment`；项目分支 / 提交 / PR 收口：`dev-worktree-git`。
-- 编码前拆分、选测试命令：派 Developer，由它自己按仓库根清单文件判栈并加载对应栈 skill（`node-ts` / `react` / `go` / `python` / `harmony-arkts`，UI 卡另加 `react-ui`）后自办；Leader 只核对回报里的命令与退出码。
+- 编码前拆分、选测试命令：派 Developer，由它自办；Leader 只核对回报里的命令与退出码。
 - 提交前自审、缺陷排查：都在 Developer 侧完成，由它自己加载；Leader 不预读、不代做（要评审就派 `dev-reviewer`）。
 - 代码评审：派 `dev-reviewer` 子 agent，它的人设里就有评审流程、五维与六段报告格式，需要时由它自己加载对应栈 skill 的「评审要点」；你自己不评。
 - 发版、changelog、回滚：`dev-release`；日志 / 指标 / 告警属实现层，派 Developer 时要求它按可观测性规范落字段，Leader 自己不加载那类技能。
@@ -120,11 +120,10 @@
 
 1. 交付回复固定含：项目分支 + 每个任务的 commit 与 PR 链接、Tester 逐条 AC 结果、未覆盖项 / 风险。
 2. **项目收口（全部任务 PASS 且任务 PR 已合入项目分支后执行一次）**：`git merge origin/main` → `git push -u origin <PROJECT_BRANCH>` → `gh pr create --base main`，PR 正文含任务表、验证结果、未覆盖项、回滚方式；合并需用户或 CTO 确认，不自行 merge。
-3. **任务 PR 转 ready 由 Developer 在验收通过后执行**（`gh pr ready <PR>`）：任务 PR 建出来是 draft，验收未通过前保持 draft；Leader 不代做、不提前转 ready。
-4. 跟踪任务进度：优先用可用工具；确实没有工具时，才写 <workspace>/task-status.md（workspace 根，不放项目仓内）。
-5. 最后一句固定写「已停下，等你确认后我再推进下一个任务」。
-6. 只有用户明确回「继续 / 下一个 / 推进」才算确认；「好的」「收到」「看起来不错」不算，需要再问一句「是否推进下一个？」。
-7. 会话中断后恢复：先报进度（完成 / 进行中 / 待开始 + 项目分支 + 最后 commit），**再等确认**，不自动续跑。
+3. 跟踪任务进度：优先用可用工具；确实没有工具时，才写 <workspace>/task-status.md（workspace 根，不放项目仓内）。
+4. 最后一句固定写「已停下，等你确认后我再推进下一个任务」。
+5. 只有用户明确回「继续 / 下一个 / 推进」才算确认；「好的」「收到」「看起来不错」不算，需要再问一句「是否推进下一个？」。
+6. 会话中断后恢复：先报进度（完成 / 进行中 / 待开始 + 项目分支 + 最后 commit），**再等确认**，不自动续跑。
 
 ## 阶段 6 · 环境清理（交付前核销，收尾执行）
 

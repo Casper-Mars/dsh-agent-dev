@@ -9,7 +9,7 @@
  * 按用途拆成三组导出，别混用：
  * - `PERSONA_ROUTING_FINGERPRINTS`：字段 + 短语 + 六个栈名（`knowledge-layering` §3 与 `patch.spec`
  *   用它查三段 preset prefix——prefix 里的判栈清单本来就点名栈名）；
- * - `LEADER_MD_FORBIDDEN_FINGERPRINTS`：字段 + 「按栈加载」（`knowledge-layering` §3.1 用它查
+ * - `LEADER_MD_FORBIDDEN_FINGERPRINTS`：字段 + 「按栈加载」+「判栈」（`knowledge-layering` §3.1 用它查
  *   `src/persona/LEADER.md`）。`LEADER.md` 里的「栈 skill」字样与栈名是 Leader 自己的派发口径与检查清单
  *   （例如「未预加载栈 skill（node-ts / react / …）」这一条），不在本卡也不在删文本卡的删除范围内，
  *   因此不纳入——纳入会把它钉成永远解除不掉的红；
@@ -84,13 +84,33 @@ export const PERSONA_ROUTING_FINGERPRINTS: readonly RoutingFingerprint[] = [
 ]
 
 /**
- * `src/persona/LEADER.md` 用：只禁字段类 + 「按栈加载」。
+ * 人设专禁的短语：只进 `LEADER_MD_FORBIDDEN_FINGERPRINTS`，不进三段 prefix 那组
+ * （prefix 面另有口径，且这个词是人设自己的禁令——见下面的长注释）。
+ */
+const LEADER_MD_ONLY_PHRASES = ['判栈'] as const
+
+const leaderOnlyPhraseFingerprints: readonly RoutingFingerprint[] = LEADER_MD_ONLY_PHRASES.map((value) => ({
+  kind: '短语',
+  value,
+  hit: (text: string) => text.includes(value),
+}))
+
+/**
+ * `src/persona/LEADER.md` 用：只禁字段类 + 「按栈加载」+「判栈」。
  *
  * 不纳入「栈 skill」与六个栈名：那是 Leader 自己的派发口径与检查清单（见文件头），删文本卡不删它们。
+ *
+ * 「判栈」为什么进禁列（t_26dev_9）：G1 的残留口径是「告诉子 agent 该判栈 / 该加载哪份栈 skill 的**指令句**
+ * 算残留；讲判据住哪一节的**知识句**与规定文档该怎么写的**治理句**不算」（成文规则见 `AGENTS.md` §4.2），
+ * 而人设对这两类都没有落脚点：知识句与治理句的落点是 `AGENTS.md` / `README.md`（那里逐行白名单登记），
+ * 人设只写「派谁、核对什么」。所以 `LEADER.md` 里出现这个词就是能力路由——
+ * 「编码前拆分：派 Developer，由它自己按仓库根清单文件判栈并加载对应栈 skill」正是这么写回来的
+ * （本卡已删）。按「按栈加载」的口径只堵了后半个词，前半个词放行了整句，这就是当时的口径洞。
  */
 export const LEADER_MD_FORBIDDEN_FINGERPRINTS: readonly RoutingFingerprint[] = [
   ...fieldFingerprints,
   ...phraseFingerprints.filter((fingerprint) => fingerprint.value === '按栈加载'),
+  ...leaderOnlyPhraseFingerprints,
 ]
 
 /**
@@ -105,6 +125,7 @@ export const LEADER_MD_EXPECTED_VALUES = [
   'SKILL_TOOL=',
   'REF=',
   '按栈加载',
+  '判栈',
 ] as const
 
 /**
