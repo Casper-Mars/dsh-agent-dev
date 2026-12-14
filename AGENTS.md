@@ -126,7 +126,9 @@
    （栈 skill 属于 `STACK_SKILLS`，三个子 agent 全拿，Leader 不拿；非栈技能按角色要不要看见挂，
    例如 `dev-quality-gate` 同时挂 Leader / Developer / Tester——通用测试原则住在那份正文里）；
 5. 同步测试断言：`tests/domain.spec.ts` 的名单与数量、`tests/verify-install.spec.ts` 的 `toHaveLength(18)` / `toBe(18)`、
-   `tests/knowledge-layering.spec.ts` 的 `STACK_SKILLS` 与指纹表（若是栈 skill 还要加 `cordis.patch.yml` 三段 prefix 的判栈清单）；
+   `tests/knowledge-layering.spec.ts` 的 `STACK_SKILLS` 与指纹表（判栈依据只住该栈 skill 的
+   `## 检测信号（什么时候读我）` 节：`cordis.patch.yml` 的三段 preset prefix 与 persona 都不写判栈依据，
+   人设层不给能力路由）；
 6. 同步 README 的 Skill 表、目录树与自检条数；
 7. `pnpm typecheck && pnpm test && pnpm build && pnpm verify:install`。
 
