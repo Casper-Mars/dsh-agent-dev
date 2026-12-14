@@ -156,7 +156,8 @@ git -C "$ws/projects/<repo>" worktree add \
    ```
 
    - **正文文件落在 worktree 之外**：三层正文先写到 `/tmp/pr-body-<任务号>.md` 这类临时路径再传给 `--body-file`；写进任务 worktree 会被 `git add` 带进提交，也会撞检查清单里「无产物意外变更」那条。
-   - **要能答出这三层**：为什么改 / 怎么验 / 风险与回滚。小节名不限（上面只是示例名），意思缺一层就是正文不合格。
+   - **要能答出这三层**：模板固定写这三个小节名（为什么改 / 怎么验 / 风险与回滚，检索与机检都靠它落点）；
+     实际写 PR 时小节名不限，只要答得出这三层——缺一层即不合格。
    - **过程不进正文**：执行时刻、内部运行名（容器名 / job id / worktree 临时目录）、逐条命令输出原文都不写进去——那些属于会话回执，PR 正文只留结论与可复核口径。
    - fork 路径下 PR 开在 fork 内部（同一仓库的 base/head）；没有 `gh` 时给出 compare 链接与 base/head，并在链接旁标注「待验收、未转 ready」——compare 链接表达不了草案状态，合入前由有 `gh` 的一方补建 PR，仍按 draft → 验收 → `gh pr ready` 走完，不把 compare 链接当成已建好的 PR。
 6. 任务验收通过后，由 Developer 执行 `gh pr ready <PR>` 把任务 PR 转 ready；验收未通过前保持 draft，不提前转 ready。
