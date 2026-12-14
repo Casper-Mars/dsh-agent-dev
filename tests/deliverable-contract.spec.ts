@@ -5,31 +5,40 @@
  * 这四件事已经写进 `skills/` 与 `cordis.patch.yml`，本文件用机检把它们钉住；
  * 再加一条全仓反向断言，挡住「能力指令回流到人设 / 卡片 / 技能正文」。
  *
- * 1. **任务 PR 建法**：`skills/dev-worktree-git/SKILL.md` 的任务 PR 命令含 `--draft`，
- *    且全仓不再出现 `--body "Closes` 这种单行正文形态；
- * 2. **正文三层**：同一份技能的正文模板里能搜到「为什么改 / 怎么验 / 风险与回滚」三层语义
- *    （顺序固定、小节名不限），并写明「小节名不限、缺一层即不合格」；
- * 3. **Developer 交付口径**：`cordis.patch.yml` 的 Developer prefix 含「转 ready」（`gh pr ready`）
- *    与回执四要素（结论 / 结果与退出码 / 未覆盖项 / 风险）；
+ * 1. **任务 PR 建法**：`skills/dev-worktree-git/SKILL.md` 的任务 PR 命令含 `--draft` 与
+ *    `--body-file`，且全仓零命中单行正文形态（`--body "Closes` 及其引号 / 等号 / 空格变体）；
+ * 2. **正文三层**：正文模板里能搜到「为什么改 / 怎么验 / 风险与回滚」三层语义（顺序固定、
+ *    小节名不限），并写明「小节名不限、缺一层即不合格」；
+ * 3. **Developer 交付口径**：`cordis.patch.yml` 的 Developer prefix 里「验收通过」与
+ *    `gh pr ready` 正向共现、且没有「不要 / 禁止 / 不许」这类否定式；回执四要素
+ *    （结论 / 结果与退出码 / 未覆盖项 / 风险）每条都要有内容，允许另有多余条目；
  * 4. **派发契约模板**：`skills/dev-dispatch-contract/SKILL.md` 的模板字段 1–11 连续，
  *    无「第 12 项」、无 `§2.3` 残留；
- * 5. **全仓反向**：`skills/` 下全部 md + `src/persona/LEADER.md` + `cordis.patch.yml` + `AGENTS.md`
- *    + `README.md` 零命中能力指令指纹（`STACK=` / `SKILL=` / `DETECT=` / `SKILL_TOOL=` / `REF=` /
- *    「按栈加载」/「三锚点」）。注释里出现同样算残留，所以按行扫原文，不剥注释。
+ * 5. **全仓反向**：`skills/` 下全部 md + `src/persona/LEADER.md` + `cordis.patch.yml` +
+ *    `AGENTS.md` + `README.md` 零命中能力指令指纹。指纹**不写在本文件**：正则口径与期望值集
+ *    都来自 `tests/persona-routing-fingerprints.ts`（`CAPABILITY_INSTRUCTION_FINGERPRINTS` /
+ *    `CAPABILITY_INSTRUCTION_EXPECTED_VALUES`），避免第二份指纹表漂移。
  *
- * 「栈 skill」**不在禁列**：它是「栈技能这类东西」的名字（`AGENTS.md` 目录说明、配方 B 等处都是
- * 正当用法），禁了会变成永久红。本文件的第 5 条反过来把「栈 skill 到处都在」当作正向对照。
+ * 「栈 skill」**不在禁列**：它是「栈技能这类东西」的名字（`AGENTS.md` 目录说明、配方 B 等处
+ * 都是正当用法），禁了会变成永久红；也不给它加搭配守卫（`AGENTS.md` 有「栈 skill 的
+ * 『## 检测信号』必须是首节」这类正当治理句，搭配级守卫只会误红）。本文件把
+ * 「栈 skill 到处都在」当作正向对照，证明扫描的是真正文。
  *
  * 防空转口径（每条断言前先证被查对象真的读到了）：
- * 先证扫描面非空（文件列表非空、每份文件内容非空、总字符数有下限），再证判定函数对本条指纹
- * 真的会命中（内存样本，不落盘），最后才断言「含 / 不含」。路径写错、文件读空、正则写松，
- * 都必须先在这里变红，而不是静默变绿。
+ * 先证扫描面非空（文件列表非空、每份文件内容非空、总字符数有下限），再证判定函数对本条
+ * 的每一种变体真的会命中、对不该命中的样本真的不命中（内存样本，不落盘），最后才断言结论。
+ * 路径写错、文件读空、正则写松、指纹被削，都必须先在这里变红，而不是静默变绿。
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
+import {
+  CAPABILITY_INSTRUCTION_EXPECTED_VALUES,
+  CAPABILITY_INSTRUCTION_FINGERPRINTS,
+  type CapabilityFingerprint,
+} from './persona-routing-fingerprints'
 
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const SKILLS_ROOT = path.join(REPO_ROOT, 'skills')
@@ -42,28 +51,41 @@ const LEADER_PERSONA = path.join(REPO_ROOT, 'src', 'persona', 'LEADER.md')
 const REVERSE_SCAN_DIRS = ['skills', 'src/persona'] as const
 const REVERSE_SCAN_FILES = ['cordis.patch.yml', 'AGENTS.md', 'README.md'] as const
 
-/** 被禁的能力指令指纹：字段形态 5 项 + 短语 2 项。 */
-const FORBIDDEN_CAPABILITY_TOKENS = [
-  'STACK=',
-  'SKILL=',
-  'DETECT=',
-  'SKILL_TOOL=',
-  'REF=',
-  '按栈加载',
-  '三锚点',
-] as const
+/**
+ * 单行 PR 正文形态：正文三层必须走 `--body-file`，不许 `--body` 硬塞。
+ *
+ * 只认 `--body "Closes` 会被 `--body 'Closes'` / `--body='Closes'` / `--body  Closes` 绕过，
+ * 所以引号、等号、空白都放宽成一个可交替的字符集 `[\s="']*`：`--body = 'Closes'` 里等号与空白
+ * 是交错的，写成「空白 + 一个可选分隔符 + 空白」就会漏判。字符集不含 `-`，所以
+ * `--body-file "/tmp/..."` 不会被误命中。
+ */
+const SINGLE_LINE_BODY_PATTERN = /--body[\s="']*Closes/
 
-/** 单行 PR 正文形态：正文三层必须走 `--body-file`，不许 `--body` 硬塞。 */
-const SINGLE_LINE_BODY_TOKEN = '--body "Closes'
+/** PR 正文模板的定位锚点：这句话说的是「正文写什么」，不含任何一条层名。 */
+const PR_BODY_TEMPLATE_ANCHOR = '正文按三层写'
 
 /** PR 正文三层：词序固定，小节名不限。 */
 const PR_BODY_LAYERS = ['为什么改', '怎么验', '风险与回滚'] as const
 
-/** Developer 回执四要素。 */
-const RECEIPT_ELEMENTS = ['结论', '结果与退出码', '未覆盖项', '风险'] as const
+/** 回执四要素，以及每条必须写到的内容关键词（只有标签 = 不合格）。 */
+const RECEIPT_ELEMENT_KEYWORDS = [
+  { element: '结论', keyword: '做完' },
+  { element: '结果与退出码', keyword: 'commit' },
+  { element: '未覆盖项', keyword: 'AC' },
+  { element: '风险', keyword: '回滚' },
+] as const
 
 /** 派发契约模板的 11 个字段号。 */
 const DISPATCH_FIELD_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const
+
+/**
+ * 否定式词表：故意不含单独的「别」「勿」——中文里「区别 / 分别 / 特别」太常见，
+ * 进了窗口就会误伤正当句（「这条是转 ready 的唯一触发」本来就没有否定）。
+ */
+const NEGATION_SOURCE = '不要|禁止|不许|不得|不能|不准|严禁|请勿'
+
+/** 「转 ready」的两种写法：命令形态与语义形态。 */
+const READY_NEEDLES = [/gh pr ready/, /转\s*ready/] as const
 
 /** 递归列出目录下的 `*.md`（返回绝对路径，已排序）。 */
 function listMarkdownFiles(dir: string): string[] {
@@ -101,15 +123,24 @@ function reverseCorpus(): ScannedFile[] {
 }
 
 /**
- * 找出一份文件里命中的指纹。
+ * 找出单行正文形态的命中位置。
  *
  * 按行扫原文：注释（`# ...`）里的同词也算残留，所以不剥注释、不剥 frontmatter。
  */
-function findTokens(entry: ScannedFile, tokens: readonly string[]): string[] {
+function findSingleLineBody(entry: ScannedFile): string[] {
   const hits: string[] = []
   entry.text.split(/\r?\n/).forEach((line, index) => {
-    for (const token of tokens) {
-      if (line.includes(token)) hits.push(`${entry.rel}:${index + 1} → ${token}`)
+    if (SINGLE_LINE_BODY_PATTERN.test(line)) hits.push(`${entry.rel}:${index + 1} → ${line.trim()}`)
+  })
+  return hits
+}
+
+/** 按共享指纹表扫一份文件，返回 `文件:行 → 指纹名`（按行匹配，指纹不跨行）。 */
+function findCapabilityTokens(entry: ScannedFile, fingerprints: readonly CapabilityFingerprint[]): string[] {
+  const hits: string[] = []
+  entry.text.split(/\r?\n/).forEach((line, index) => {
+    for (const fingerprint of fingerprints) {
+      if (fingerprint.hit(line)) hits.push(`${entry.rel}:${index + 1} → ${fingerprint.value}`)
     }
   })
   return hits
@@ -142,15 +173,29 @@ function taskPrBlocks(blocks: readonly string[]): string[] {
 }
 
 /**
- * 取一个围栏代码块：块内同时包含全部 `markers` 才返回块正文，否则 `null`。
+ * 取 `anchor` 之后的第一段围栏代码块。
  *
- * 围栏允许缩进——`skills/dev-worktree-git/SKILL.md` 的正文模板就缩进在列表项里。
+ * 定位**只认锚点句**，不认三条层名：契约自己写着「小节名不限」，用层名当定位前提会把
+ * 合契约的改写误判成红。围栏允许缩进——该模板就缩进在列表项里。
+ */
+function firstFenceBlockAfter(text: string, anchor: string): string | null {
+  const at = text.indexOf(anchor)
+  if (at === -1) return null
+  const match = /^[ \t]*```[^\n]*\n([\s\S]*?)^[ \t]*```/m.exec(text.slice(at))
+  return match ? match[1] : null
+}
+
+/**
+ * 取含 `markers` 的围栏代码块（锚点落在块**内部**时用这个）。
+ *
+ * 与 `firstFenceBlockAfter` 的分工：派发模板的锚点是块内首行（📋 任务上下文），
+ * 正文模板的锚点却是块外的一句说明（正文按三层写）——两种都只按锚点定位，不按内容语义定位。
  */
 function fenceBlockContaining(text: string, markers: readonly string[]): string | null {
   const lines = text.split(/\r?\n/)
   let open = -1
   for (let i = 0; i < lines.length; i += 1) {
-    if (!/^\s*```/.test(lines[i])) continue
+    if (!/^[ \t]*```/.test(lines[i])) continue
     if (open === -1) {
       open = i
       continue
@@ -162,6 +207,22 @@ function fenceBlockContaining(text: string, markers: readonly string[]): string 
   return null
 }
 
+/**
+ * 三层检查：缺哪几层、现有层按出现位置排出来。
+ *
+ * 单独抽成函数是为了让防空转样本能直接作用在「检查」这一步上（从模板里删掉一层，
+ * 检查必须报缺，而不是让定位整体落空）。
+ */
+function prBodyLayerReport(block: string): { missing: string[]; order: string[] } {
+  const present = PR_BODY_LAYERS.map((layer) => ({ layer, at: block.indexOf(layer) }))
+    .filter((entry) => entry.at >= 0)
+    .sort((a, b) => a.at - b.at)
+  return {
+    missing: PR_BODY_LAYERS.filter((layer) => block.indexOf(layer) === -1),
+    order: present.map((entry) => entry.layer),
+  }
+}
+
 /** 截取 `start` 到其后第一个 `end` 之间的正文；任一端缺失返回 `null`。 */
 function sliceBetween(text: string, start: string, end: string): string | null {
   const from = text.indexOf(start)
@@ -169,6 +230,20 @@ function sliceBetween(text: string, start: string, end: string): string | null {
   const to = text.indexOf(end, from + start.length)
   if (to === -1) return null
   return text.slice(from, to)
+}
+
+/**
+ * 找出「被否定式紧邻的转 ready」——契约要求的是**正向触发**，反写成「不许转 ready」的句子
+ * 仍然含 `gh pr ready` 三个字，存在性断言看不出来，所以要看前面的窗口。
+ */
+function negatedReadyMentions(text: string, needle: RegExp, window = 24): string[] {
+  const hits: string[] = []
+  for (const match of text.matchAll(new RegExp(needle.source, 'g'))) {
+    const at = match.index ?? 0
+    const before = text.slice(Math.max(0, at - window), at)
+    if (new RegExp(NEGATION_SOURCE).test(before)) hits.push(`${before.trim()} ▸ ${match[0]}`)
+  }
+  return hits
 }
 
 /** 递归收集 YAML 里所有 `prefix` 文本（三段人设前缀就写在这个字段上）。 */
@@ -186,18 +261,54 @@ function collectPrefixes(node: unknown, out: string[] = []): string[] {
   return out
 }
 
-/** 从模板块里按行首 `N. ` 抽字段号（顺序即出现顺序）。 */
+/** 把回执段拆成「要素名 → 该条目的正文（含续行）」；非要素条目也照收，不判不合格。 */
+function receiptBullets(receipt: string): Map<string, string> {
+  const bullets = new Map<string, string>()
+  let current: string | null = null
+  for (const line of receipt.split(/\r?\n/)) {
+    const match = /^\s*- ([^：]+)：(.*)$/.exec(line)
+    if (match) {
+      current = match[1].trim()
+      bullets.set(current, match[2])
+      continue
+    }
+    if (current !== null) bullets.set(current, `${bullets.get(current) ?? ''}${line.trim()}`)
+  }
+  return bullets
+}
+
+/**
+ * 回执四要素的问题清单：缺条目、只有标签没内容、没写到该要素的内容关键词。
+ *
+ * 只要求「四条必须齐」，不要求「只能有四条」——回执里另有过程 / 备注类条目不算错。
+ */
+function receiptProblems(receipt: string): string[] {
+  const bullets = receiptBullets(receipt)
+  const problems: string[] = []
+  for (const { element, keyword } of RECEIPT_ELEMENT_KEYWORDS) {
+    const body = bullets.get(element)
+    if (body === undefined) {
+      problems.push(`回执缺要素「${element}」`)
+      continue
+    }
+    if (body.trim().length < 8) problems.push(`回执要素「${element}」只有标签没有内容`)
+    else if (!body.includes(keyword)) problems.push(`回执要素「${element}」没写到关键词「${keyword}」`)
+  }
+  return problems
+}
+
+/** 从模板块里按行首 `N. ` 抽字段号（允许前导空白，顺序即出现顺序）。 */
 function extractFieldNumbers(block: string): number[] {
   const numbers: number[] = []
   for (const line of block.split(/\r?\n/)) {
-    const match = /^(\d{1,2})[.、]\s/.exec(line)
+    const match = /^\s*(\d{1,2})[.、]\s/.exec(line)
     if (match) numbers.push(Number(match[1]))
   }
   return numbers
 }
 
 describe('1. 任务 PR 建法', () => {
-  it('任务 PR 命令含 --draft，且全仓没有 --body "Closes 单行正文形态', () => {
+  it('任务 PR 命令含 --draft 与 --body-file，且全仓没有单行正文形态', () => {
     const skillText = readFileSync(WORKTREE_GIT_SKILL, 'utf8')
     // 防空转：文件读成空串时下面所有断言都会静默成立。
     expect(skillText.trim().length, `${rel(WORKTREE_GIT_SKILL)} 是空的`).toBeGreaterThan(0)
@@ -209,6 +320,8 @@ describe('1. 任务 PR 建法', () => {
     expect(taskBlocks.length, '没找到任务 PR 的建法命令（--head "task/..."）').toBeGreaterThan(0)
     for (const block of taskBlocks) {
       expect(block, `任务 PR 的建法缺 --draft：\n${block}`).toContain('--draft')
+      // 正向口径：正文走文件，正是「不要单行正文」的另一面。
+      expect(block, `任务 PR 的建法缺 --body-file：\n${block}`).toContain('--body-file')
     }
 
     // 防空转：把 --draft 从命令里摘掉，同一套筛选 + 断言必须判得出来（内存样本，不落盘）。
@@ -224,13 +337,25 @@ describe('1. 任务 PR 建法', () => {
       expect(entry.text.trim().length, `${entry.rel} 是空的`).toBeGreaterThan(0)
     }
 
-    const hits = corpus.flatMap((entry) => findTokens(entry, [SINGLE_LINE_BODY_TOKEN]))
+    const hits = corpus.flatMap((entry) => findSingleLineBody(entry))
     expect(hits, `仍有单行 PR 正文形态：${hits.join(' | ')}`).toEqual([])
 
-    // 防空转：判定函数对样本必须命中，否则「零命中」可能只是没在找。
+    // 防空转：引号 / 等号 / 空格变体都要命中，`--body-file` 必须不命中。
+    const variants = [
+      'gh pr create --body "Closes #1"',
+      "gh pr create --body 'Closes #42'",
+      "gh pr create --body='Closes'",
+      'gh pr create --body = Closes',
+      "gh pr create --body = 'Closes'",
+      'gh pr create --body  Closes #7',
+    ]
+    for (const variant of variants) {
+      expect(SINGLE_LINE_BODY_PATTERN.test(variant), `单行正文变体没命中：${variant}`).toBe(true)
+    }
     expect(
-      findTokens({ rel: 'sample.md', text: 'gh pr create --body "Closes #1"' }, [SINGLE_LINE_BODY_TOKEN]),
-    ).toEqual(['sample.md:1 → --body "Closes'])
+      SINGLE_LINE_BODY_PATTERN.test('gh pr create --body-file "/tmp/pr-body.md"'),
+      '--body-file 被误判成单行正文形态',
+    ).toBe(false)
   })
 })
 
@@ -239,36 +364,42 @@ describe('2. PR 正文三层', () => {
     const skillText = readFileSync(WORKTREE_GIT_SKILL, 'utf8')
     expect(skillText.trim().length, `${rel(WORKTREE_GIT_SKILL)} 是空的`).toBeGreaterThan(0)
 
-    const template = fenceBlockContaining(skillText, PR_BODY_LAYERS)
-    expect(template, `正文模板里找不到三层语义：${PR_BODY_LAYERS.join(' / ')}`).not.toBeNull()
+    // 定位不依赖层名（契约写着「小节名不限」）：只认那句说明「正文按三层写」的锚点。
+    const template = firstFenceBlockAfter(skillText, PR_BODY_TEMPLATE_ANCHOR)
+    expect(
+      template,
+      `找不到「${PR_BODY_TEMPLATE_ANCHOR}」这句话，或它后面没有围栏模板——定位锚点变了`,
+    ).not.toBeNull()
     const block = template as string
     expect(block.trim().length, '正文模板是空的').toBeGreaterThan(0)
 
-    // 三层按「为什么改 → 怎么验 → 风险与回滚」的先后出现，缺一层或换序都算不合格。
-    const positions = PR_BODY_LAYERS.map((layer) => block.indexOf(layer))
-    positions.forEach((position, index) => {
-      expect(position, `正文模板缺「${PR_BODY_LAYERS[index]}」`).toBeGreaterThan(-1)
-    })
-    for (let i = 1; i < positions.length; i += 1) {
-      expect(positions[i], `${PR_BODY_LAYERS[i]} 出现在 ${PR_BODY_LAYERS[i - 1]} 之前`).toBeGreaterThan(
-        positions[i - 1],
-      )
-    }
+    const report = prBodyLayerReport(block)
+    expect(report.missing, `正文模板缺层：${report.missing.join(' / ')}`).toEqual([])
+    expect(report.order, `三层顺序不对（实际 ${report.order.join(' → ')}）`).toEqual([...PR_BODY_LAYERS])
 
     // 契约原文必须交代「小节名不限」（否则名字一变就成硬约束）与「缺一层即不合格」。
     expect(skillText, '没写明「小节名不限」').toMatch(/小节名不限/)
     expect(skillText, '没写明「缺一层即不合格」').toMatch(/缺一层[^。]{0,12}不合格/)
 
-    // 防空转：把其中一层从模板里换掉，取模板这一步必须落空（证明确实是靠三层语义定位的）。
+    // 防空转之一：从模板里删掉一层语义本身，三层检查必须报缺——这条样本动的是「检查」，
+    // 不是「定位」，所以不会因为改小节名而失真。
     expect(
-      fenceBlockContaining(skillText.replace('## 怎么验', '## 验收方式'), PR_BODY_LAYERS),
-      '删掉一层语义仍能取到模板，说明三层定位没接上',
-    ).toBeNull()
+      prBodyLayerReport(block.replaceAll('怎么验', '验收方式')).missing,
+      '删掉一层语义后仍判「齐」，说明三层检查空转',
+    ).toEqual(['怎么验'])
+
+    // 防空转之二：把首层挪到最后，顺序断言必须判得出来。
+    const layerLines = block.split('\n')
+    const moved = [...layerLines.filter((line) => !line.includes(PR_BODY_LAYERS[0])), ...layerLines.filter((line) => line.includes(PR_BODY_LAYERS[0]))]
+    expect(
+      prBodyLayerReport(moved.join('\n')).order,
+      '把首层挪到最后仍判「顺序正确」，说明顺序断言空转',
+    ).not.toEqual([...PR_BODY_LAYERS])
   })
 })
 
 describe('3. Developer 交付口径', () => {
-  it('Developer prefix 含转 ready 与回执四要素', () => {
+  it('Developer prefix 的转 ready 是正向触发，回执四要素各有内容', () => {
     const prefixes = collectPrefixes(parse(readFileSync(PATCH_FILE, 'utf8')) as unknown)
     expect(prefixes.length, 'cordis.patch.yml 里一个 persona prefix 都没解析出来').toBeGreaterThan(0)
 
@@ -277,27 +408,48 @@ describe('3. Developer 交付口径', () => {
     const prefix = developerPrefixes[0] as string
     expect(prefix.trim().length, 'Developer prefix 是空的').toBeGreaterThan(0)
 
-    // 转 ready：命令与语义都要在（只有「draft」没有「转 ready」= 交付链条断在最后一步）。
-    expect(prefix, 'Developer prefix 没有 gh pr ready').toContain('gh pr ready')
-    expect(prefix, 'Developer prefix 没写「转 ready」').toMatch(/转\s*ready/)
+    // 正向触发结构：同一段里「验收通过」与 gh pr ready 共现（只要存在性断言的话，
+    // 把整句反写成「禁止转 ready」仍然全绿）。
+    const paragraphs = prefix.split(/\n\s*\n/).filter((paragraph) => paragraph.trim().length > 0)
+    expect(paragraphs.length, 'Developer prefix 段落为空').toBeGreaterThan(0)
+    const readyParagraphs = paragraphs.filter((paragraph) => /gh pr ready/.test(paragraph))
+    expect(readyParagraphs.length, 'Developer prefix 里没有 gh pr ready 的用法段').toBeGreaterThan(0)
+    expect(
+      readyParagraphs.some((paragraph) => paragraph.includes('验收通过')),
+      'gh pr ready 与「验收通过」不在同一段：转 ready 的触发条件没写在一起',
+    ).toBe(true)
 
-    // 四要素：只取回执那一段，避免「风险」等词散落在别处造成误判。
+    // 否定式守卫：「不要 / 禁止 / 不许」紧邻转 ready = 把准入写成了禁令。
+    for (const needle of READY_NEEDLES) {
+      const negated = negatedReadyMentions(prefix, needle)
+      expect(negated, `转 ready 被写成了否定式：${negated.join(' | ')}`).toEqual([])
+    }
+    // 防空转：反写样本必须被这条守卫判出来（内存样本，不落盘）。
+    expect(
+      negatedReadyMentions('禁止转 ready：验收通过也不许执行 gh pr ready，看到 Tester PASS 保持 draft。', /gh pr ready/).length,
+      '否定式守卫对反写样本没命中，这条断言会空转',
+    ).toBeGreaterThan(0)
+
+    // 回执四要素：只取回执那一段，避免「风险」等词散落在别处造成误判。
     const receipt = sliceBetween(prefix, '回执凑齐四要素', '另（取证手法')
     expect(receipt, '回执四要素那一段定位不到（锚点句变了？）').not.toBeNull()
     const receiptText = receipt as string
     expect(receiptText.trim().length, '回执四要素那段是空的').toBeGreaterThan(0)
-    // 回执段里的要素条目必须正好是这四条：少一条是漏项，多一条（例如把「过程」也写成要素）
-    // 说明口径变形——两种都算不合格。
-    const bulletLabels = receiptText
-      .split(/\r?\n/)
-      .map((line) => /^\s*- ([^：]+)：/.exec(line)?.[1])
-      .filter((label): label is string => label !== undefined)
-    expect(bulletLabels.sort(), `回执要素不是「${RECEIPT_ELEMENTS.join(' / ')}」`).toEqual(
-      [...RECEIPT_ELEMENTS].sort(),
-    )
+    expect(receiptProblems(receiptText), '回执四要素不齐或缺内容').toEqual([])
+
+    // 允许非要素条目：多写一条「过程」不该判不合格。
+    expect(
+      receiptProblems(`${receiptText}\n                - 过程：见会话回执\n`),
+      '多一条非要素条目被误判成不合格',
+    ).toEqual([])
+    // 防空转：把某条的內容关键词拿掉，必须判出问题（证明「只有标签」拦得住）。
+    expect(
+      receiptProblems(receiptText.replace('残余风险与回滚口径', '见上')),
+      '要素只剩标签时仍然合格，说明四要素只查了标签',
+    ).toHaveLength(1)
 
     // 防空转：定位到的确实是 Developer 那一段，而不是把三段 prefix 串在一起——
-    // 串起来的话「四要素」「gh pr ready」可能来自 Tester / Reviewer，这条断言就没查 Developer。
+    // 串起来的话「四要素」「gh pr ready」可能来自 Tester / Reviewer。
     expect(prefix, '定位到的段落里混进了 Tester 人设').not.toContain('你是 Tester 子 agent')
     expect(prefix, '定位到的段落里混进了 Reviewer 人设').not.toContain('你是 Reviewer 子 agent')
   })
@@ -312,11 +464,18 @@ describe('4. 派发契约模板', () => {
     expect(template, '派发契约里找不到 11 字段模板块（📋 任务上下文）').not.toBeNull()
     const block = template as string
 
+    // 「没抽到编号」与「编号不连续」分开报：前者是编号形态变了，后者是真有字段被删 / 加。
     const numbers = extractFieldNumbers(block)
-    expect(numbers.length, '模板块里一个字段号都没抽到').toBeGreaterThan(0)
+    expect(numbers.length, '模板块里一个字段号都没抽到（编号形态可能变了）').toBeGreaterThan(0)
     expect(numbers, `模板字段号不是 1–11 连续：${numbers.join(',')}`).toEqual([...DISPATCH_FIELD_NUMBERS])
 
-    // 防空转：多塞一个「12.」，抽取函数必须看得见（否则「没有第 12 项」可能只是没抽到）。
+    // 防空转之一：整体缩进 2 格仍应抽得到（模板被挪进列表项时不会假红）。
+    expect(
+      extractFieldNumbers(block.split('\n').map((line) => `  ${line}`).join('\n')),
+      '模板块整体缩进后抽不到字段号',
+    ).toEqual([...DISPATCH_FIELD_NUMBERS])
+
+    // 防空转之二：多塞一个「12.」，抽取函数必须看得见。
     expect(extractFieldNumbers(`${block}\n12. 越界字段`)).toEqual([...DISPATCH_FIELD_NUMBERS, 12])
 
     expect(contractText, '派发契约里还有「第 12 项」残留').not.toMatch(/第\s*12\s*项/)
@@ -325,7 +484,7 @@ describe('4. 派发契约模板', () => {
 })
 
 describe('5. 全仓反向断言', () => {
-  it('skills / 人设 / 配置零命中能力指令指纹', () => {
+  it('skills / 人设 / 配置零命中能力指令指纹（正则口径，含注释行）', () => {
     const corpus = reverseCorpus()
     expect(corpus.length, '扫描面为空：路径写错或目录读不到').toBeGreaterThan(0)
 
@@ -343,20 +502,54 @@ describe('5. 全仓反向断言', () => {
     const totalChars = corpus.reduce((sum, entry) => sum + entry.text.length, 0)
     expect(totalChars, `扫描面只有 ${totalChars} 字符，明显没读到正文`).toBeGreaterThan(100_000)
 
-    // 防空转之三：判定函数对每个被禁指纹都要命中（内存样本，含注释行）。
-    for (const token of FORBIDDEN_CAPABILITY_TOKENS) {
-      expect(
-        findTokens({ rel: 'sample.md', text: `# 注释里的 ${token} 也算残留` }, [token]),
-        `判定函数对 ${token} 没命中，这条反向断言会静默失明`,
-      ).toEqual([`sample.md:1 → ${token}`])
+    // 防空转之三：禁列自身不许被削——指纹集与独立写出的期望值集必须逐值相等
+    // （派生期望会跟着被删的数组一起缩水，删掉一行仍然全绿）。
+    expect(
+      CAPABILITY_INSTRUCTION_FINGERPRINTS.map((fingerprint) => fingerprint.value).sort(),
+      '回流指纹集与期望值集不一致：缺项会让对应反向断言静默失明',
+    ).toEqual([...CAPABILITY_INSTRUCTION_EXPECTED_VALUES].sort())
+
+    // 防空转之四：每条指纹的变体都要命中，插字 / 无分隔符的样本必须不命中。
+    for (const fingerprint of CAPABILITY_INSTRUCTION_FINGERPRINTS) {
+      const variants =
+        fingerprint.kind === '字段'
+          ? [
+              `${fingerprint.value}=node-ts`,
+              `${fingerprint.value}:node-ts`,
+              `${fingerprint.value}：node-ts`,
+              `${fingerprint.value} ： node-ts`,
+              `${fingerprint.value}\t= node-ts`,
+            ]
+          : [
+              fingerprint.value,
+              [...fingerprint.value].join(' '),
+              [...fingerprint.value].join('  '),
+            ]
+      for (const variant of variants) {
+        expect(fingerprint.hit(variant), `指纹 ${fingerprint.value} 没命中变体「${variant}」`).toBe(true)
+      }
+      const miss =
+        fingerprint.kind === '字段'
+          ? `这段只提到 ${fingerprint.value} 这个词，没有分隔符`
+          : [...fingerprint.value].join('的')
+      expect(fingerprint.hit(miss), `指纹 ${fingerprint.value} 误命中了无关文本「${miss}」`).toBe(false)
     }
 
-    // 禁列边界：「栈 skill」是正当用法的名字，不在禁列，且在扫描面里大量存在。
-    expect(FORBIDDEN_CAPABILITY_TOKENS as readonly string[]).not.toContain('栈 skill')
-    const allowedHits = corpus.flatMap((entry) => findTokens(entry, ['栈 skill']))
-    expect(allowedHits.length, '扫描面里一个「栈 skill」都没有，说明读的不是这批文件').toBeGreaterThan(0)
+    // 禁列边界：「栈 skill」是正当用法的名字，不在指纹表里，也不会被现有指纹命中
+    // （不给它加搭配守卫——AGENTS.md 有「栈 skill 的『## 检测信号』必须是首节」这类正当治理句）。
+    expect(
+      CAPABILITY_INSTRUCTION_FINGERPRINTS.map((fingerprint) => fingerprint.value),
+      '「栈 skill」不该进禁列',
+    ).not.toContain('栈 skill')
+    const legitSample = '读对应栈 skill 的评审要点；AGENTS.md：栈 skill 的『## 检测信号』必须是首节'
+    for (const fingerprint of CAPABILITY_INSTRUCTION_FINGERPRINTS) {
+      expect(fingerprint.hit(legitSample), `「栈 skill」的正当用法被 ${fingerprint.value} 误命中`).toBe(false)
+    }
+    // 正向对照：这批文件里「栈 skill」大量存在，说明读到的是真正文而不是空壳。
+    const legitHits = corpus.reduce((sum, entry) => sum + entry.text.split('栈 skill').length - 1, 0)
+    expect(legitHits, '扫描面里一个「栈 skill」都没有，说明读的不是这批文件').toBeGreaterThan(0)
 
-    const hits = corpus.flatMap((entry) => findTokens(entry, FORBIDDEN_CAPABILITY_TOKENS))
+    const hits = corpus.flatMap((entry) => findCapabilityTokens(entry, CAPABILITY_INSTRUCTION_FINGERPRINTS))
     expect(hits, `能力指令回流：${hits.join(' | ')}`).toEqual([])
   })
 })

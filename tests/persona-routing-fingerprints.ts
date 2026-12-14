@@ -6,13 +6,15 @@
  * 「一份绿、另一份红」的不等宽状态，人只能靠肉眼记住两份的差集。这里一张表 + 一套匹配语义，
  * 两份 spec 只负责挑被检查的文本。
  *
- * 按用途拆成两组导出，别混用：
+ * 按用途拆成三组导出，别混用：
  * - `PERSONA_ROUTING_FINGERPRINTS`：字段 + 短语 + 六个栈名（`knowledge-layering` §3 与 `patch.spec`
  *   用它查三段 preset prefix——prefix 里的判栈清单本来就点名栈名）；
  * - `LEADER_MD_FORBIDDEN_FINGERPRINTS`：字段 + 「按栈加载」（`knowledge-layering` §3.1 用它查
  *   `src/persona/LEADER.md`）。`LEADER.md` 里的「栈 skill」字样与栈名是 Leader 自己的派发口径与检查清单
  *   （例如「未预加载栈 skill（node-ts / react / …）」这一条），不在本卡也不在删文本卡的删除范围内，
- *   因此不纳入——纳入会把它钉成永远解除不掉的红。
+ *   因此不纳入——纳入会把它钉成永远解除不掉的红；
+ * - `CAPABILITY_INSTRUCTION_FINGERPRINTS`：正则口径的「能力指令回流」指纹（字段 + 两条短语），
+ *   `deliverable-contract.spec.ts` 的全仓反向断言用它。与上面两组的分工见该导出上方的注释。
  *
  * 三类指纹：
  * - 字段：`STACK=` / `SKILL=` / `DETECT=` / `SKILL_TOOL=`（#26 撤除的四个锚点），
@@ -117,3 +119,74 @@ export function missingFingerprintKinds(
 ): RoutingFingerprintKind[] {
   return expected.filter((kind) => !fingerprints.some((fingerprint) => fingerprint.kind === kind))
 }
+/**
+ * 「能力指令回流」指纹——`tests/deliverable-contract.spec.ts` 第 5 条全仓反向断言的**唯一**口径。
+ * 别在这张表之外再写第二份（第二份就会漂移成「一份绿、一份红」）。
+ *
+ * 与上面两组的分工：那两组走子串（人设层照抄才会命中，够用是因为 prefix 里出现的就是原文）；
+ * 这组走**正则**，因为回流最常见的写法正是换分隔符 / 塞空格——`STACK ：`、`三 锚点`、`按 栈加载`
+ * 都不是子串形态，却照样是「把撤掉的锚点写回来」。
+ *
+ * 三条边界（越界就变常红）：
+ * - 字段类只认「名字 + 分隔符」（`=` / `:` / `：`，中间允许空白）：光出现 `STACK` 这个词不算；
+ * - 「栈 skill」**不进来**：它是栈技能这类东西的名字（`AGENTS.md` 目录说明、配方 B 等处正当用法），
+ *   禁了就是永久红；也**不给它加搭配守卫**——`AGENTS.md` 有「栈 skill 的『## 检测信号』必须是首节」
+ *   这类正当治理句，搭配级守卫拦不住只会误红；
+ * - 只拦词汇级回流：把 `STACK=` 意译成「栈字段」这类改写拦不住（见该 spec 的残余风险）。
+ */
+export type CapabilityFingerprint = {
+  kind: '字段' | '短语'
+  /** 语义名：报错文案与期望值集用它，与匹配式解耦（分隔符变体不改变名字）。 */
+  value: string
+  /** 判定式：分隔符 / 空格变体都要判得出来。不挂 /g，避免 lastIndex 影响复用。 */
+  pattern: RegExp
+  hit: (text: string) => boolean
+}
+
+/** 转义正则元字符（与 stackNamePattern 内的做法同口径）。 */
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/** 字段类判定式：名字后面允许空白，再跟 `=` / `:` / `：` 任一个。 */
+export function capabilityFieldPattern(name: string): RegExp {
+  return new RegExp(`${escapeRegExp(name)}\\s*[=:：]`)
+}
+
+/** 短语类判定式：字与字之间允许空白（`三 锚点` / `按 栈加载` 都要判得出来）。 */
+export function spacedPhrasePattern(phrase: string): RegExp {
+  return new RegExp([...phrase].map(escapeRegExp).join('\\s*'))
+}
+
+/** 回流指纹的字段类名字：与 `ROUTING_FIELDS` 同源，但这里是裸名字（匹配式自带分隔符）。 */
+export const CAPABILITY_FIELDS = ['STACK', 'SKILL', 'DETECT', 'SKILL_TOOL', 'REF'] as const
+
+/** 回流指纹的短语类名字：「栈 skill」不在这里（见上方边界说明）。 */
+export const CAPABILITY_PHRASES = ['按栈加载', '三锚点'] as const
+
+function capabilityFingerprint(name: string, kind: '字段' | '短语'): CapabilityFingerprint {
+  const pattern = kind === '字段' ? capabilityFieldPattern(name) : spacedPhrasePattern(name)
+  return { kind, value: name, pattern, hit: (text: string) => pattern.test(text) }
+}
+
+/** 正则口径的回流指纹：5 个字段 + 2 条短语。 */
+export const CAPABILITY_INSTRUCTION_FINGERPRINTS: readonly CapabilityFingerprint[] = [
+  ...CAPABILITY_FIELDS.map((name) => capabilityFingerprint(name, '字段')),
+  ...CAPABILITY_PHRASES.map((name) => capabilityFingerprint(name, '短语')),
+]
+
+/**
+ * `CAPABILITY_INSTRUCTION_FINGERPRINTS` 的期望值集，**独立写出**而不是从上面派生：
+ * 派生出来的期望值会跟着被削的数组一起缩水——把 `REF` 从 `CAPABILITY_FIELDS` 删掉时，
+ * 派生期望值同样不含 `REF`，全仓反向断言从此对 `REF=` 失明（实测：删一行仍然全绿）。
+ * 与 `LEADER_MD_EXPECTED_VALUES` 同一套路，只是这里存裸名字（匹配式另算）。
+ */
+export const CAPABILITY_INSTRUCTION_EXPECTED_VALUES = [
+  'STACK',
+  'SKILL',
+  'DETECT',
+  'SKILL_TOOL',
+  'REF',
+  '按栈加载',
+  '三锚点',
+] as const
