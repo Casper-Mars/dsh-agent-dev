@@ -1,5 +1,5 @@
 /**
- * 交付物契约机检（3 条：编号 3 / 4 / 5）。
+ * 交付物契约机检（4 条：编号 3 / 4 / 5 / 6）。
  *
  * 判据一句话：Developer 怎么回执、派发卡有哪些字段——这两件事已经写进 `skills/` 与
  * `cordis.patch.yml`，本文件用机检把它们钉住；再加一条全仓反向断言，挡住「能力指令回流到
@@ -16,6 +16,10 @@
  *    回执是回执，不是 PR 正文——两者不互相约束；
  * 4. **派发契约模板**：`skills/dev-dispatch-contract/SKILL.md` 的模板字段 1–11 连续，
  *    无「第 12 项」、无 `§2.3` 残留；
+ * 6. **任务 PR 产物约束不得回流**：`dev-worktree-git` 的「开任务 PR」步骤与 `cordis.patch.yml`
+ *    的 Developer 交付步骤里，不得出现草案参数 / 转 ready 命令 / 正文文件参数 / 三层正文关键词。
+ *    「文本与机检一起退」不等于「退了不设防」：OWNER 判定的是任务 PR 不做产物约束，不是
+ *    「谁想加回来都行」——这条反向断言是 `AGENTS.md` §4.1 的机检落点，加回去就红；
  * 5. **全仓反向**：`skills/` 下全部 md + `src/persona/LEADER.md` + `cordis.patch.yml` +
  *    `AGENTS.md` + `README.md` 零命中能力指令指纹。指纹**不写在本文件**：正则口径与期望值集
  *    都来自 `tests/persona-routing-fingerprints.ts`（`CAPABILITY_INSTRUCTION_FINGERPRINTS` /
@@ -62,6 +66,29 @@ const RECEIPT_ELEMENT_KEYWORDS = [
 
 /** 派发契约模板的 11 个字段号。 */
 const DISPATCH_FIELD_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as const
+
+const WORKTREE_GIT_SKILL = path.join(SKILLS_ROOT, 'dev-worktree-git', 'SKILL.md')
+
+/**
+ * 任务 PR 不得回流的产物约束词（`AGENTS.md` §4.1）。
+ *
+ * 四类各举一个代表：草案参数（建 PR 就进草案）、状态流转命令（验收后改状态）、
+ * 正文文件参数（把正文搬进文件）、三层正文关键词（给正文定结构）。
+ * 只查**任务 PR 区段**（见 `TASK_PR_SECTIONS`），不整文件扫——项目收口 PR 的 `--body-file`
+ * 与提交信息模板里的「为什么改 / 验证方式」都是正当用法，整文件扫会误红。
+ */
+const TASK_PR_FORBIDDEN_TOKENS = ['--draft', 'gh pr ready', '--body-file', '为什么改', '怎么验', '风险与回滚'] as const
+
+/**
+ * 任务 PR 的文本区段：起止锚点**只认结构性句子**（步骤标题 → 下一段标题），不认内容语义。
+ *
+ * 锚点写错时切片返回 `null`，断言先在这里变红，而不是让「不含禁词」静默成立。
+ * `patched` 的那一段要从 Developer prefix 里切（整文件里还有 Tester / Reviewer 两段）。
+ */
+const TASK_PR_SECTIONS = [
+  { label: 'dev-worktree-git 的「5. 开任务 PR」', start: '5. 开任务 PR', end: '硬约束：' },
+  { label: 'cordis.patch.yml 的 Developer 交付步骤', start: '5. 交付：', end: '角色边界：' },
+] as const
 
 /** 递归列出目录下的 `*.md`（返回绝对路径，已排序）。 */
 function listMarkdownFiles(dir: string): string[] {
@@ -188,6 +215,11 @@ function receiptProblems(receipt: string): string[] {
     else if (!body.includes(keyword)) problems.push(`回执要素「${element}」没写到关键词「${keyword}」`)
   }
   return problems
+}
+
+/** 扫出一段文本里的任务 PR 产物约束词（按词查，不按语义查）。 */
+function taskPrForbiddenHits(section: string): string[] {
+  return TASK_PR_FORBIDDEN_TOKENS.filter((token) => section.includes(token))
 }
 
 /** 从模板块里按行首 `N. ` 抽字段号（允许前导空白，顺序即出现顺序）。 */
@@ -351,5 +383,61 @@ describe('5. 全仓反向断言', () => {
 
     const hits = corpus.flatMap((entry) => findCapabilityTokens(entry, CAPABILITY_INSTRUCTION_FINGERPRINTS))
     expect(hits, `能力指令回流：${hits.join(' | ')}`).toEqual([])
+  })
+})
+
+describe('6. 任务 PR 产物约束不得回流', () => {
+  it('开任务 PR 区段里没有草案参数 / 转 ready / 正文文件 / 三层正文关键词', () => {
+    const skillText = readFileSync(WORKTREE_GIT_SKILL, 'utf8')
+    expect(skillText.trim().length, `${rel(WORKTREE_GIT_SKILL)} 是空的`).toBeGreaterThan(0)
+
+    const skillSection = sliceBetween(skillText, TASK_PR_SECTIONS[0].start, TASK_PR_SECTIONS[0].end)
+    // 防空转之一：区段切不出来就没有「不含」可言，必须先红。
+    expect(skillSection, `${TASK_PR_SECTIONS[0].label} 切不出来（锚点句变了？）`).not.toBeNull()
+    const skillPr = skillSection as string
+    // 防空转之二：切出来的不能只是标题行——里面必须真有建 PR 命令。
+    expect(skillPr.trim().length, `${TASK_PR_SECTIONS[0].label} 是空的`).toBeGreaterThan(0)
+    expect(skillPr, `${TASK_PR_SECTIONS[0].label} 里没有 gh pr create，切的不是建 PR 那一步`).toContain(
+      'gh pr create',
+    )
+
+    const skillHits = taskPrForbiddenHits(skillPr)
+    expect(skillHits, `任务 PR 建法区段又出现产物约束词：${skillHits.join(' / ')}`).toEqual([])
+
+    const prefixes = collectPrefixes(parse(readFileSync(PATCH_FILE, 'utf8')) as unknown)
+    const developerPrefixes = prefixes.filter((prefix) => prefix.includes('你是 Developer 子 agent'))
+    expect(developerPrefixes, 'cordis.patch.yml 里定位不到唯一的 Developer prefix').toHaveLength(1)
+    const prefix = developerPrefixes[0] as string
+
+    const patchSection = sliceBetween(prefix, TASK_PR_SECTIONS[1].start, TASK_PR_SECTIONS[1].end)
+    expect(patchSection, `${TASK_PR_SECTIONS[1].label} 切不出来（锚点句变了？）`).not.toBeNull()
+    const patchDelivery = patchSection as string
+    expect(patchDelivery.trim().length, `${TASK_PR_SECTIONS[1].label} 是空的`).toBeGreaterThan(0)
+    expect(patchDelivery, `${TASK_PR_SECTIONS[1].label} 里没有 gh pr create`).toContain('gh pr create')
+
+    const patchHits = taskPrForbiddenHits(patchDelivery)
+    expect(patchHits, `Developer 交付步骤又出现产物约束词：${patchHits.join(' / ')}`).toEqual([])
+
+    // 放行项（两个都在区段之外，切区段才不会被误伤）：
+    // · 提交信息模板里的「为什么改 / 验证方式」属 commit 正文，不是 PR 正文；
+    // · 项目收口 PR 的 `--body-file`（base = main）是既有契约，卡片明确保留。
+    expect(skillText, '收尾 PR 的 --body-file 被删了：本条守卫放行的是它，不是把它一起清掉').toContain(
+      '--body-file <(cat <<\'EOF\'',
+    )
+    expect(skillText, '提交信息模板里的「为什么改」被删了：它是 commit 正文，不在任务 PR 区段内').toContain(
+      '可选正文：为什么改',
+    )
+
+    // 判定函数自身防空转（内存样本，不落盘）：六个词逐个都要判得出来，正当句不许误伤。
+    for (const token of TASK_PR_FORBIDDEN_TOKENS) {
+      expect(
+        taskPrForbiddenHits(`gh pr create --base feature/x --head task/x ${token}`),
+        `禁词「${token}」没判出来，这条守卫对它是空转`,
+      ).toEqual([token])
+    }
+    expect(
+      taskPrForbiddenHits('开任务 PR（gh pr create --base feature/x --head task/x）；回报任务 PR 链接 + 退出码'),
+      '正当的建 PR 句被误判成产物约束',
+    ).toEqual([])
   })
 })

@@ -23,7 +23,7 @@ import { createDomainLogger, readService, registerDomainFirmwareSkills } from '.
  * 角色 skill 与策略 skill：栈 skill 由 preset 注册，角色不住 skill。
  *
  * 归属依据是「该角色会不会真的用这条技能」：
- * - Leader：派单契约、分支纪律、质量门、发布、复盘、环境（不挂栈 skill，判栈由子 agent 自己做）
+ * - Leader：派单契约、分支纪律、质量门、发布、复盘、环境（不挂栈 skill）
  * - Developer：实现计划、自审、调试、可观测性、UI 验收、质量门（通用测试原则住这里）+ 六个栈 skill + 环境
  * - Tester：质量门、UI 复核、UI 验收 + 六个栈 skill + 环境
  * - Reviewer：自审技能（引用式共用）+ 六个栈 skill + 环境

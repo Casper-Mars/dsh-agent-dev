@@ -74,7 +74,7 @@
 | `python` | Python：锁文件与虚拟环境、构建、ruff / mypy、pytest、失败判据、异常与反序列化安全评审要点 |
 | `harmony-arkts` | 鸿蒙 ArkTS：DevEco 环境与无 SDK 降级、`hvigorw` 构建与测试、失败判据、状态管理与权限评审要点 |
 
-Skill 全部只读：没有 `templates/`、没有 seeds，运行时不写盘。各栈 skill 的判据依据写在各自的
+Skill 全部只读：没有 `templates/`、没有 seeds，运行时不写盘。各栈 skill 的技术栈判据写在各自的
 「## 检测信号（什么时候读我）」首节。
 
 ### 4 个 agent preset
