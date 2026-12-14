@@ -20,8 +20,7 @@ import { createDomainLogger, readService, registerDomainFirmwareSkills } from '.
  *
  * 两层模型：角色只住 persona（Leader = `src/persona/LEADER.md`，其余三个角色是
  * `cordis.patch.yml` 的 preset prefix），技术栈一个栈一份 skill。所以这里不再有
- * 角色 skill 与策略 skill：子 agent 按仓库根清单文件自判栈，再自行加载对应的栈 skill
- * （`node-ts` / `react` / `go` / `python` / `harmony-arkts`，UI 卡另加 `react-ui`）。
+ * 角色 skill 与策略 skill：栈 skill 由 preset 注册，角色不住 skill。
  *
  * 归属依据是「该角色会不会真的用这条技能」：
  * - Leader：派单契约、分支纪律、质量门、发布、复盘、环境（不挂栈 skill，判栈由子 agent 自己做）

@@ -70,7 +70,7 @@ cat Makefile go.mod pyproject.toml setup.cfg 2>/dev/null      # 通用 / Go / Py
 ls build-profile.json5 oh-package.json5 2>/dev/null            # 鸿蒙
 ```
 
-通用三件套，顺序固定：`typecheck` → `test` → `build`；命令按栈 skill 取（`skills/<stack>/SKILL.md`，判栈由子 agent 按仓库根清单文件自己做，栈 skill 的「检测信号」节给出判据）。
+通用三件套，顺序固定：`typecheck` → `test` → `build`；命令按栈 skill 取（`skills/<stack>/SKILL.md`，栈 skill 的「检测信号」节给出判据）。
 
 规则：
 
