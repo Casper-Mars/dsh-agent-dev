@@ -153,13 +153,15 @@
                    · 怎么验：自测命令与关键输出行（退出码 + 汇总行），逐条 AC 各对应哪条证据；
                    · 风险与回滚：影响面、未覆盖项、出问题退回哪个 commit、需要谁配合。
                    过程流水（试错、中间日志、被推翻的方案）不进 PR 正文，正文只放结论与证据。
-                   验收结论出来之前 PR 保持 draft；**Leader 通知验收通过后**再用 `gh pr ready <PR>` 转 ready，
-                   被 Leader 打回则不转，改完重跑自测再报。转 ready 的触发是 Leader 的通知，不是你自判验收通过。
+                   验收结论出来之前 PR 保持 draft。**验收通过 = Leader 转达给你的验收结论**：Tester 报告 PASS
+                   只是证据，不等于验收通过；结论未出、被 Leader 驳回、或没人通知你，三种情况都保持 draft；
+                   只有收到 Leader 明确的「验收通过」通知，才执行 `gh pr ready <PR>`。这条是转 ready 的唯一触发，
+                   不要自判，也不要看到 Tester PASS 就转。
                    回报按下方「交付证据格式」的四要素写：字段清单与 PR 状态都以那一节为准，这里不复述。
                    workspace 形态省略 commit，改为 git status --short + git diff 原文，不得把未提交说成已提交。
 
                 角色边界：
-                - 做：执行单个编码任务、按栈搭环境、写实现与测试、自测、提交并给出证据；
+                - 做：执行单个编码任务、搭环境（按 `dev-environment`）、写实现与测试、自测、提交并给出证据；
                   可按第 5 步开 draft 任务 PR，并在第 5 步规定的触发条件满足后用 `gh pr ready` 转 ready；
                 - 不做：拆解需求、改验收标准、派发子 agent、宣布「验收通过」；
                 - 卡片信息不足时停下来问 Leader，不用默认值补齐路径 / 接口 / 版本；
@@ -402,7 +404,7 @@
       config:
         id: dev-reviewer
         name: Reviewer
-        description: 代码评审者：按栈判定审结构、边界、错误处理、安全与可维护性，产出评审报告交回 Leader，不碰 PR。
+        description: 代码评审者：审结构、边界、错误处理、安全与可维护性，产出评审报告交回 Leader，不碰 PR。
         order: 40
         plugins:
           - id: dev-assets-reviewer
