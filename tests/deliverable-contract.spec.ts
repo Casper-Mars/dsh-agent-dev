@@ -54,12 +54,17 @@ const REVERSE_SCAN_FILES = ['cordis.patch.yml', 'AGENTS.md', 'README.md'] as con
 /**
  * 单行 PR 正文形态：正文三层必须走 `--body-file`，不许 `--body` 硬塞。
  *
- * 只认 `--body "Closes` 会被 `--body 'Closes'` / `--body='Closes'` / `--body  Closes` 绕过，
- * 所以引号、等号、空白都放宽成一个可交替的字符集 `[\s="']*`：`--body = 'Closes'` 里等号与空白
- * 是交错的，写成「空白 + 一个可选分隔符 + 空白」就会漏判。字符集不含 `-`，所以
- * `--body-file "/tmp/..."` 不会被误命中。
+ * 两层放宽，各自都对应一种实测能绕过的写法：
+ * - **引号 / 等号 / 空白**放宽成一个可交替的字符集 `[\s="']*`：`--body = 'Closes'` 里等号与空白
+ *   是交错的，写成「空白 + 一个可选分隔符 + 空白」就会漏判。字符集不含 `-`，所以
+ *   `--body-file "/tmp/..."` 不会被误命中；
+ * - **关闭关键字**认全 `Closes` / `Fixes` / `Resolves`（大小写不敏感）：只看 `Closes` 时
+ *   `gh pr create … --body "fixes #3"` 仍然全绿。
+ *
+ * 两个放宽都**挂在 `--body` 前缀上**，不是「出现 Fixes 就红」——正文里聊「这个 PR fixes 了什么」
+ * 不该被这条反向断言打成残留。
  */
-const SINGLE_LINE_BODY_PATTERN = /--body[\s="']*Closes/
+const SINGLE_LINE_BODY_PATTERN = /--body[\s="']*(?:Closes|Fixes|Resolves)\b/i
 
 /** PR 正文模板的定位锚点：这句话说的是「正文写什么」，不含任何一条层名。 */
 const PR_BODY_TEMPLATE_ANCHOR = '正文按三层写'
@@ -233,14 +238,48 @@ function sliceBetween(text: string, start: string, end: string): string | null {
 }
 
 /**
- * 找出「被否定式紧邻的转 ready」——契约要求的是**正向触发**，反写成「不许转 ready」的句子
- * 仍然含 `gh pr ready` 三个字，存在性断言看不出来，所以要看前面的窗口。
+ * 同一句里出现这些正向触发标志时豁免——「唯一触发 / 才执行 / 验收通过后」是准入写法，不是禁令。
  */
-function negatedReadyMentions(text: string, needle: RegExp, window = 24): string[] {
+const POSITIVE_TRIGGER_MARKERS = ['唯一触发', '才执行', '验收通过后'] as const
+
+/** 取 `at` 所在的句子区间（句读含换行：人设是 YAML 块文本，换行就是断句）。 */
+function sentenceAround(text: string, at: number): { start: number; end: number } {
+  const breaks = '。！？；\n'
+  let start = 0
+  for (let i = at - 1; i >= 0; i -= 1) {
+    if (breaks.includes(text[i])) {
+      start = i + 1
+      break
+    }
+  }
+  let end = text.length
+  for (let i = at; i < text.length; i += 1) {
+    if (breaks.includes(text[i])) {
+      end = i
+      break
+    }
+  }
+  return { start, end }
+}
+
+/**
+ * 找出「被否定式紧邻的转 ready」——契约要求的是**正向触发**，反写成「不许转 ready」的句子
+ * 仍然含 `gh pr ready` 三个字，存在性断言看不出来，所以要看 needle 前面。
+ *
+ * 三条收紧条件都是为了不把正当句判红（窗口开 24 字时，「不要漏掉这一步：这条是转 ready 的
+ * 唯一触发」这种语义没变的长句会被误判成禁令）：
+ * - 只看 needle 前 **≤6 字**：否定词要紧贴动作；
+ * - 只看**同一句**：跨句的否定词不属于这个动作；
+ * - 同一句里有「唯一触发 / 才执行 / 验收通过后」直接豁免：那是准入措辞。
+ */
+function negatedReadyMentions(text: string, needle: RegExp, window = 6): string[] {
   const hits: string[] = []
   for (const match of text.matchAll(new RegExp(needle.source, 'g'))) {
     const at = match.index ?? 0
-    const before = text.slice(Math.max(0, at - window), at)
+    const { start, end } = sentenceAround(text, at)
+    const sentence = text.slice(start, end)
+    if (POSITIVE_TRIGGER_MARKERS.some((marker) => sentence.includes(marker))) continue
+    const before = text.slice(Math.max(start, at - window), at)
     if (new RegExp(NEGATION_SOURCE).test(before)) hits.push(`${before.trim()} ▸ ${match[0]}`)
   }
   return hits
@@ -340,7 +379,7 @@ describe('1. 任务 PR 建法', () => {
     const hits = corpus.flatMap((entry) => findSingleLineBody(entry))
     expect(hits, `仍有单行 PR 正文形态：${hits.join(' | ')}`).toEqual([])
 
-    // 防空转：引号 / 等号 / 空格变体都要命中，`--body-file` 必须不命中。
+    // 防空转：引号 / 等号 / 空格 / 三个关闭关键字 / 大小写的变体都要命中，`--body-file` 必须不命中。
     const variants = [
       'gh pr create --body "Closes #1"',
       "gh pr create --body 'Closes #42'",
@@ -348,6 +387,8 @@ describe('1. 任务 PR 建法', () => {
       'gh pr create --body = Closes',
       "gh pr create --body = 'Closes'",
       'gh pr create --body  Closes #7',
+      'gh pr create --body "fixes #3"',
+      "gh pr create --body='RESOLVES #9'",
     ]
     for (const variant of variants) {
       expect(SINGLE_LINE_BODY_PATTERN.test(variant), `单行正文变体没命中：${variant}`).toBe(true)
@@ -355,6 +396,11 @@ describe('1. 任务 PR 建法', () => {
     expect(
       SINGLE_LINE_BODY_PATTERN.test('gh pr create --body-file "/tmp/pr-body.md"'),
       '--body-file 被误判成单行正文形态',
+    ).toBe(false)
+    // 联合判定：关闭关键字离开 `--body` 前缀就不算残留（正文里正常聊「这个 PR fixes 了什么」）。
+    expect(
+      SINGLE_LINE_BODY_PATTERN.test('这段说明这个 PR fixes 了 #3 的问题，正文走 --body-file。'),
+      '关闭关键字离开 --body 前缀仍被判残留，说明判定退化成「出现 Fixes 就红」',
     ).toBe(false)
   })
 })
@@ -373,6 +419,11 @@ describe('2. PR 正文三层', () => {
     const block = template as string
     expect(block.trim().length, '正文模板是空的').toBeGreaterThan(0)
 
+    // 口径（Leader 裁定；契约措辞由 t_26dev_8 对齐，本卡不改 skills/）：
+    // **模板固定这三个小节名**——正文检索与机检都要有落点，所以这里要求模板里出现
+    // 「为什么改 / 怎么验 / 风险与回滚」三个词；
+    // **实际写 PR 时小节名不限**（契约里「小节名不限」说的是写 PR 的人，不是模板本身）。
+    // 因此这条断言不为「把模板小节改名」放行：改名要连模板与机检一起改，不能只改一边。
     const report = prBodyLayerReport(block)
     expect(report.missing, `正文模板缺层：${report.missing.join(' / ')}`).toEqual([])
     expect(report.order, `三层顺序不对（实际 ${report.order.join(' → ')}）`).toEqual([...PR_BODY_LAYERS])
@@ -424,10 +475,24 @@ describe('3. Developer 交付口径', () => {
       const negated = negatedReadyMentions(prefix, needle)
       expect(negated, `转 ready 被写成了否定式：${negated.join(' | ')}`).toEqual([])
     }
-    // 防空转：反写样本必须被这条守卫判出来（内存样本，不落盘）。
+    // 防空转之一（正写不红）：否定词离 needle 很远、只是提醒别漏步骤——语义没变，不该判红。
+    expect(
+      negatedReadyMentions('不要漏掉这一步：这条是转 ready 的关键动作，看到 Tester PASS 就转。', /转\s*ready/),
+      '正当的长句被误判成否定式（窗口开太宽）',
+    ).toEqual([])
+    // 防空转之二（正写不红）：同一句里带「唯一触发」这类准入措辞时豁免。
+    expect(
+      negatedReadyMentions('不要自判：这条是转 ready 的唯一触发，只有 Leader 转达才执行 gh pr ready。', /gh pr ready/),
+      '带准入措辞的句子被误判成否定式',
+    ).toEqual([])
+    // 防空转之三（反写仍红）：真正的禁令必须判得出来（内存样本，不落盘）。
     expect(
       negatedReadyMentions('禁止转 ready：验收通过也不许执行 gh pr ready，看到 Tester PASS 保持 draft。', /gh pr ready/).length,
       '否定式守卫对反写样本没命中，这条断言会空转',
+    ).toBeGreaterThan(0)
+    expect(
+      negatedReadyMentions('审查完不要执行 gh pr ready，保持 draft。', /gh pr ready/).length,
+      '紧贴 needle 的否定式没判出来',
     ).toBeGreaterThan(0)
 
     // 回执四要素：只取回执那一段，避免「风险」等词散落在别处造成误判。
@@ -490,7 +555,8 @@ describe('5. 全仓反向断言', () => {
 
     // 防空转之一：范围必须真的覆盖到每类文件（少一类就等于少一道检查）。
     const rels = corpus.map((entry) => entry.rel)
-    for (const expected of ['src/persona/LEADER.md', 'cordis.patch.yml', 'AGENTS.md', 'README.md']) {
+    // 用常量拼出来，而不是再写一遍路径字面量：路径改了这里跟着改，不会两处漂移。
+    for (const expected of [rel(LEADER_PERSONA), rel(PATCH_FILE), 'AGENTS.md', 'README.md']) {
       expect(rels, `扫描面缺 ${expected}`).toContain(expected)
     }
     expect(rels.filter((file) => file.startsWith('skills/')).length).toBeGreaterThan(10)
@@ -510,7 +576,10 @@ describe('5. 全仓反向断言', () => {
     ).toEqual([...CAPABILITY_INSTRUCTION_EXPECTED_VALUES].sort())
 
     // 防空转之四：每条指纹的变体都要命中，插字 / 无分隔符的样本必须不命中。
+    // 字段类还要认「名字被拆开」的写法（`SKILL TOOL：` / `SKILL-TOOL=`）：拆开仍是同一个锚点。
     for (const fingerprint of CAPABILITY_INSTRUCTION_FINGERPRINTS) {
+      const spaced = fingerprint.value.split('_').join(' ')
+      const dashed = fingerprint.value.split('_').join('-')
       const variants =
         fingerprint.kind === '字段'
           ? [
@@ -519,6 +588,8 @@ describe('5. 全仓反向断言', () => {
               `${fingerprint.value}：node-ts`,
               `${fingerprint.value} ： node-ts`,
               `${fingerprint.value}\t= node-ts`,
+              `${spaced}：缺省也要声明`,
+              `${dashed}=node-ts`,
             ]
           : [
               fingerprint.value,
@@ -533,6 +604,21 @@ describe('5. 全仓反向断言', () => {
           ? `这段只提到 ${fingerprint.value} 这个词，没有分隔符`
           : [...fingerprint.value].join('的')
       expect(fingerprint.hit(miss), `指纹 ${fingerprint.value} 误命中了无关文本「${miss}」`).toBe(false)
+    }
+
+    // 防空转之五（左边界）：别人的字段名不算回流——`PREF：` / `MYSKILL=` / `TASK_STACK：` 都带着
+    // 相邻的字母或下划线，与 `stackNamePattern` 同口径必须判不中。
+    const foreignFields: ReadonlyArray<readonly [string, string]> = [
+      ['PREF：node-ts', 'REF'],
+      ['MYSKILL=x', 'SKILL'],
+      ['TASK_STACK：x', 'STACK'],
+    ]
+    for (const [foreign, owner] of foreignFields) {
+      const fingerprint = CAPABILITY_INSTRUCTION_FINGERPRINTS.find((entry) => entry.value === owner)
+      expect(fingerprint, `回流指纹里没有 ${owner}`).toBeDefined()
+      expect((fingerprint as CapabilityFingerprint).hit(foreign), `${owner} 误命中了别人的字段名「${foreign}」`).toBe(
+        false,
+      )
     }
 
     // 禁列边界：「栈 skill」是正当用法的名字，不在指纹表里，也不会被现有指纹命中

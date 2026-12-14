@@ -148,9 +148,20 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-/** 字段类判定式：名字后面允许空白，再跟 `=` / `:` / `：` 任一个。 */
+/**
+ * 字段类判定式：`左边界 + 名字 + 分隔符`。
+ *
+ * 两处放宽/收紧都是有原因的：
+ * - **左边界** `(?<![\w.-])`：与 `stackNamePattern` 同口径。没有它时 `PREF：x` 会命中 `REF`、
+ *   `MYSKILL=x` 会命中 `SKILL`——那是别人的字段名，不是能力指令回流；
+ * - **名字内部允许拆词** `[\s_-]*`：`SKILL_TOOL` 写成 `SKILL TOOL：` 或 `SKILL-TOOL=` 仍然是同一个
+ *   被撤掉的锚点，只放宽分隔符不放宽字间空白就漏判。
+ *
+ * 分隔符只认 `=` / `:` / `：`（含前后空白）：光出现这个名字不算回流。
+ */
 export function capabilityFieldPattern(name: string): RegExp {
-  return new RegExp(`${escapeRegExp(name)}\\s*[=:：]`)
+  const body = name.split('_').map(escapeRegExp).join('[\\s_-]*')
+  return new RegExp(`(?<![\\w.-])${body}\\s*[=:：]`)
 }
 
 /** 短语类判定式：字与字之间允许空白（`三 锚点` / `按 栈加载` 都要判得出来）。 */
