@@ -56,7 +56,7 @@ whenToUse: 收到子 agent 产物或 Tester 报告、准备 commit、准备把�
 5. 逻辑：同一文档前后是否矛盾，引用路径是否存在。
 6. 命令：回报里的命令与退出码是否齐全；缺一项就退回补证据。
 
-Leader 侧只保留一件机械事：**核对评审报告本身是否齐备**——问题条条带 `文件:行`、结论词在 `blocked/comment/ok` 之内、齐备性段写明了 PR 链接 + commit 与门禁命令的退出码。缺项就让 reviewer 补，不自己重做六查。
+Leader 侧只保留一件机械事：**核对评审报告本身是否齐备**——问题条条带 `文件:行`、结论词在 `blocked/comment/ok` 之内、齐备性段写明了 PR 链接 + commit。缺项就让 reviewer 补，不自己重做六查。
 
 ### 3. 跑必修命令（Developer 自测；独立验收复跑；Leader 只读记录）
 
@@ -240,7 +240,7 @@ $ pnpm build → exit 0
 
 - [ ] 报告六段齐全（结论 / 范围 / 齐备性 / 分级问题 / 已检查 / 残余风险）
 - [ ] 问题条条带 `文件:行`，结论词在 `blocked/comment/ok` 之内
-- [ ] 齐备性段写明了任务 PR 链接 + commit 与门禁命令的退出码
+- [ ] 齐备性段写明了任务 PR 链接 + commit
 - [ ] 每条 AC 都能在产物里找到对应位置
 - [ ] reviewer 给的是评审结论，不是 PASS / FAIL（是 → 说明它越界了，打回）
 - [ ] 已决定：进 Tester / 打回 Developer / 升级；报告里存在任一 major 时必须是打回 Developer

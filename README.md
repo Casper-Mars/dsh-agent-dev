@@ -224,7 +224,7 @@ make compat DSH_VERSION=0.2.2-rc.2   # 等价写法
 ```bash
 pnpm typecheck        # tsc --noEmit
 pnpm build            # 产出 dist-server/；npm pack 的内容依赖它
-pnpm test             # vitest run：10 个 spec、190 个用例
+pnpm test             # vitest run：10 个 spec（用例数看 Tests 行）
 pnpm verify:install   # 18/18 PASS：全部 SKILL.md（12 个通用技能 + 6 个栈 skill）
 pnpm compat           # dsh 兼容性三层校验（默认 npm latest）
 npm pack --dry-run    # 发布内容清单（必须在 build 之后执行）
@@ -236,7 +236,7 @@ npm pack --dry-run    # 发布内容清单（必须在 build 之后执行）
 |------|----------|
 | `pnpm typecheck` | 退出码 0，无类型错误 |
 | `pnpm build` | 退出码 0，产出 `dist-server/index.js`、`dist-server/cordis.patch.yml` 与 `dist-server/persona/LEADER.md` |
-| `pnpm test` | **190 passed**、退出码 0（测试集为空会直接失败） |
+| `pnpm test` | `Tests` 行无 `failed`、passed 数与改动前一致，退出码 0（测试集为空会直接失败） |
 | `pnpm verify:install` | 18 行 `PASS`、退出码 0；任一 `FAIL` 退出码 1；目录 / 参数错误退出码 2 |
 | `pnpm compat` | 每个目标输出 `PASS 插件安装准入` / `PASS patch 组合` / `PASS 运行时装配`，退出码 0 |
 | `npm pack --dry-run` | build 后共 48 个文件；含 `skills/` 21 个文件、`cordis.patch.yml`、`dist-server/`、`scripts/verify-install.mjs`；不含 `src/`、`tests/`、`node_modules/` |
