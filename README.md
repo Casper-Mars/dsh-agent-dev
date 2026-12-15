@@ -1,3 +1,5 @@
+> ⚠️ **已归档（2026-12-15）**：本包已并入 [`Casper-Mars/dsh-dev-company`](https://github.com/Casper-Mars/dsh-dev-company)（`@casper-mars/dsh-dev-company@0.1.0`）。本仓库不再维护，仅保留历史版本用于回滚。
+
 <div align="center">
 
 # @casper-mars/dsh-agent-dev
